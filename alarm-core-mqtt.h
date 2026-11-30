@@ -50,6 +50,12 @@ public:
         // LOG_CRITICAL("MqttProcessor initialized with parser and alarm instances.\n"); // Arduino cannot prints in constructor
     }
 
+    // Read-only accessors so other platform-specific code (e.g. arduinoMqttSubscribeAll)
+    // can subscribe to exactly the same topics used for routing, without duplicating
+    // the topic list in a second table.
+    static size_t routeCount() { return MQTT_ROUTE_COUNT; }
+    static const char* routeTopic(size_t i) { return mqttRoutes[i].topic; }
+
     /**
      * @brief Routes an incoming MQTT message to the matching registered handler.
      *
@@ -190,10 +196,12 @@ struct mqttContext {
     MqttClientHandle client = MQTT_CLIENT_HANDLE_INIT; // Handle to the platform-specific MQTT client instance.
     MqttProcessor* processor = nullptr;                // Pointer to the processor responsible for routing incoming MQTT messages.
 
-    const char* brokerAddress = nullptr; // Address (host/IP, and optionally port/scheme) of the MQTT broker to connect to.
-    const char* clientId = nullptr;      // Client identifier used when connecting to the broker.
-    const char* user = nullptr;          // Username used for broker authentication, if required.
-    const char* pass = nullptr;          // Password used for broker authentication, if required.
+    char        brokerAddressBuf[64] = { 0 }; // Persistent storage for the broker host/address string (copied in, not just referenced).
+    const char* brokerAddress = nullptr;      // Points at brokerAddressBuf once populated; kept as const char* for compatibility with existing call sites.
+    uint16_t    brokerPort = 0;               // Port of the MQTT broker, populated for platforms that connect via separate host/port (e.g. Arduino/PubSubClient).
+    const char* clientId = nullptr;           // Client identifier used when connecting to the broker.
+    const char* user = nullptr;               // Username used for broker authentication, if required.
+    const char* pass = nullptr;               // Password used for broker authentication, if required.
 
     uint32_t lastReconnectAttemptMs = 0; // Timestamp (ms) of the last reconnect attempt, used to throttle retries.
     bool subscribed = false;             // Tracks whether topic subscriptions have been (re-)established on the current connection.
@@ -275,11 +283,11 @@ static bool pahoConnectAndSubscribe(mqttContext& ctx) {  // used only in pahoSer
 }
 
 // Call periodically (this is your Paho equivalent of loop processing)
-//
+// 
 // Polls the MQTT connection and dispatches any received message to the
 // configured processor. Intended to be invoked repeatedly from the main
 // loop; performs no blocking work beyond a short (10ms) receive timeout.
-//
+// 
 // Behavior:
 //  - If the client or processor is not set up, does nothing.
 //  - If the client is not currently connected, attempts a reconnect no more
@@ -293,13 +301,13 @@ static bool pahoConnectAndSubscribe(mqttContext& ctx) {  // used only in pahoSer
 //    - On success, forwards the topic name/length and payload/length to
 //      ctx.processor->processIncomingMQTTmsg(), then frees the message and
 //      topic buffers.
-//
+// 
 // Parameters:
 //  ctx                 - MQTT context holding the client handle, processor,
 //                         and reconnect bookkeeping state.
 //  reconnectIntervalMs - Minimum interval, in milliseconds, between
 //                         reconnect attempts while disconnected.
-//
+// 
 // Notes:
 //  - Ownership of `topicName` and `message` (allocated by the Paho MQTT C
 //    client) is always released by this function before returning, on every
@@ -386,9 +394,6 @@ static void mqttPublishWrapper(void* context, const char* topic, const char* pay
 
 #else  // ARDUINO path (ESP32/ESP8266/etc. using PubSubClient)
 
-//#include <WiFiClient.h>   // or <WiFiClientSecure.h> for TLS
-// PubSubClient.h already included above via MqttClientHandle alias section
-
 // Underlying network transport used by PubSubClient
 static WiFiClient g_wifiNetClient;
 
@@ -409,40 +414,6 @@ static void arduinoMqttCallback(char* topic, byte* payload, unsigned int length)
     );
 }
 
-// -------------------- ARDUINO MQTT WRAPPER FUNCTIONS --------------------
-static bool arduinoMqttSubscribeAll(mqttContext& ctx) {
-    bool ok = true;
-    ok &= ctx.client->subscribe(MQTT_FULL_CONFIG_TOPIC, 1);
-    ok &= ctx.client->subscribe(MQTT_ZONES_CONTROL_TOPIC, 1);
-    ok &= ctx.client->subscribe(MQTT_PARTITIONS_CONTROL_TOPIC, 1);
-    ok &= ctx.client->subscribe(MQTT_GLOBAL_OPT_CONTROL_TOPIC, 1);
-
-    ctx.subscribed = ok;
-    if (!ok) {
-        lprintf("MQTT subscribe failed\n");
-    }
-    return ok;
-}
-
-static bool arduinoMqttConnectAndSubscribe(mqttContext& ctx) {
-    if (!ctx.client) return false;
-    if (ctx.client->connected()) return true;
-
-    const char* user = ctx.user ? ctx.user : nullptr;
-    const char* pass = ctx.pass ? ctx.pass : nullptr;
-
-    bool connected = (user && user[0])
-        ? ctx.client->connect(ctx.clientId, user, pass)
-        : ctx.client->connect(ctx.clientId);
-
-    if (!connected) {
-        lprintf("MQTT connect failed, state=%d\n", ctx.client->state());
-        return false;
-    }
-
-    return arduinoMqttSubscribeAll(ctx);
-}
-
 // brokerAddress expected as plain host (e.g. "192.168.33.201"), brokerPort separately.
 // If you keep a single "tcp://host:port" string like the Paho path, parse it before calling this.
 static bool arduinoMqttInit(
@@ -458,7 +429,11 @@ static bool arduinoMqttInit(
 
     ctx.client = &staticClient;
     ctx.processor = &processor;
-    ctx.brokerAddress = brokerHost;
+
+    snprintf(ctx.brokerAddressBuf, sizeof(ctx.brokerAddressBuf), "%s", brokerHost ? brokerHost : "");
+    ctx.brokerAddress = ctx.brokerAddressBuf;   // now points at persistent storage owned by ctx, not a caller's stack buffer
+
+    ctx.brokerPort = brokerPort;
     ctx.clientId = clientId;
     ctx.user = user;
     ctx.pass = pass;
@@ -467,16 +442,84 @@ static bool arduinoMqttInit(
 
     g_activeMqttCtx = &ctx;  // needed by the free-function callback
 
-    ctx.client->setServer(brokerHost, brokerPort);
+    ctx.client->setServer(ctx.brokerAddress, brokerPort);
     ctx.client->setCallback(arduinoMqttCallback);
     ctx.client->setBufferSize(1024);   // increase if your JSON payloads are large; default is 256
 
     return true;
 }
 
+// -------------------- ARDUINO MQTT WRAPPER FUNCTIONS --------------------
+static bool arduinoMqttSubscribeAll(mqttContext& ctx) {
+    bool ok = true;
+    const size_t count = MqttProcessor::routeCount();
+
+    LOG_DEBUG("MQTT subscribing to %u topic(s)...\n", (unsigned)count);
+
+    for (size_t i = 0; i < count; ++i) {
+        const char* topic = MqttProcessor::routeTopic(i);
+        const bool result = ctx.client->subscribe(topic, 1);
+        LOG_DEBUG("  - %s : %s\n", topic, result ? "OK" : "FAILED");
+        ok &= result;
+    }
+
+    ctx.subscribed = ok;
+    if (!ok) {
+        LOG_ERROR("MQTT subscribe failed\n");
+    }
+    else {
+        LOG_INFO("MQTT subscribe succeeded for all %u topics\n", (unsigned)count);
+    }
+    return ok;
+}
+
+static bool arduinoMqttConnectAndSubscribe(mqttContext& ctx) {
+    if (!ctx.client) return false;
+    if (ctx.client->connected()) return true;
+
+    const char* user = ctx.user ? ctx.user : nullptr;
+    const char* pass = ctx.pass ? ctx.pass : nullptr;
+
+    LOG_DEBUG("MQTT connecting to broker %s:%u, clientId=%s, user=%s, password=%s\n",
+        ctx.brokerAddress ? ctx.brokerAddress : "(null)",
+        (unsigned)ctx.brokerPort,
+        ctx.clientId ? ctx.clientId : "(null)",
+        (user && user[0]) ? user : "(none)",
+        (pass && pass[0]) ? "****" : "(none)");
+
+    bool connected = (user && user[0])
+        ? ctx.client->connect(ctx.clientId, user, pass)
+        : ctx.client->connect(ctx.clientId);
+
+    if (!connected) {
+        LOG_ERROR("MQTT connect failed, state=%d\n", ctx.client->state());
+        return false;
+    }
+
+    LOG_INFO("MQTT stack connected to broker %s:%u\n", ctx.brokerAddress, (unsigned)ctx.brokerPort);
+
+
+    return arduinoMqttSubscribeAll(ctx);
+}
+
+ 
 // Call this frequently from loop()
+// Gated by WiFi connectivity: MQTT activity (connect/reconnect/subscribe/loop)
+// is only attempted while WiFi.status() == WL_CONNECTED. If WiFi drops while
+// MQTT was connected, the MQTT client is explicitly disconnected so that once
+// WiFi comes back, a full reconnect + re-subscribe sequence is performed
+// (PubSubClient does not reliably self-detect a WiFi-level drop).
 static void arduinoMqttService(mqttContext& ctx, uint32_t reconnectIntervalMs) {
     if (!ctx.client) return;
+
+    if (WiFi.status() != WL_CONNECTED) {
+        if (ctx.client->connected()) {
+            LOG_WARNING("WiFi disconnected, dropping MQTT connection\n");
+            ctx.client->disconnect();
+            ctx.subscribed = false;
+        }
+        return;  // no MQTT activity at all while WiFi is down
+    }
 
     if (!ctx.client->connected()) {
         const uint32_t now = millis();
@@ -490,19 +533,15 @@ static void arduinoMqttService(mqttContext& ctx, uint32_t reconnectIntervalMs) {
     ctx.client->loop();  // processes incoming messages, triggers arduinoMqttCallback()
 }
 
-static void arduinoMqttDestroy(mqttContext& ctx) {
-    if (!ctx.client) return;
-    ctx.client->disconnect();
-    ctx.client = nullptr;
-    if (g_activeMqttCtx == &ctx) {
-        g_activeMqttCtx = nullptr;
-    }
-}
-
 // Alarm publisher callback-compatible wrapper
 static void mqttPublishWrapper(void* context, const char* topic, const char* payload) {
     mqttContext* ctx = static_cast<mqttContext*>(context);
     if (!ctx || !ctx->client || !topic || !payload) return;
+
+    if (WiFi.status() != WL_CONNECTED) {
+        LOG_WARNING("MQTT publish skipped, WiFi not connected\n");
+        return;
+    }
 
     if (!ctx->client->connected()) {
         lprintf("MQTT publish skipped, not connected\n");
@@ -512,10 +551,8 @@ static void mqttPublishWrapper(void* context, const char* topic, const char* pay
     if (!ctx->client->publish(topic, payload)) {
         lprintf("MQTT publish failed\n");
     }
-    Serial.print(F("[MQTT] Topic: "));
-    Serial.print(topic);
-    Serial.print(F(", Payload: "));
-    Serial.println(payload);
+    LOG_DEBUG("[MQTT] Topic: "); LOG_DEBUG(topic);
+    LOG_DEBUG(", Payload: ");	LOG_DEBUG(payload);
 
 }
 

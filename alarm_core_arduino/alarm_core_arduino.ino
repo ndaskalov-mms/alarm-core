@@ -17,18 +17,26 @@
 // Non-blocking: does not use delay(), relies on millis()-based timing so the main loop
 // keeps running between attempts.
 //
-int WiFiConnect() {
+// Returns true once WiFi is connected, false while still attempting to connect.
+//
+bool WiFiConnect() {
 	static unsigned long lastAttemptMs = 0;
+	static bool wasConnected = false;
 
-	if (WiFi.status() == WL_CONNECTED) {
-		if (lastAttemptMs) {						// do it only once, right after becoming connected
+	const bool connected = (WiFi.status() == WL_CONNECTED);
+
+	if (connected) {
+		if (!wasConnected) {						// run only once, right after becoming connected
 			LOG_DEBUG("WiFi connected\n");
 			WiFi.setAutoReconnect(true);
 			WiFi.persistent(true);
 			lastAttemptMs = 0;
+			wasConnected = true;
 		}
 		return true;
 	}
+
+	wasConnected = false;
 
 	if ((millis() - lastAttemptMs) >= WiFiRtry_mS) {
 		lastAttemptMs = millis();
@@ -41,20 +49,6 @@ int WiFiConnect() {
 
 void runJsonMQTTTests(Alarm& alarm);
 
-//void debugPrinter(const char* message, size_t length) {
-//    printf("[DEBUG] %.*s\n", (int)length, message);
-//}
-
-// instance of the Alarm class
-//Alarm my_alarm;
-// instance of the JSON parser class
-//alarmJSON parser(my_alarm);
-// Create the MqttProcessor, "injecting" the dependencies (myAlarm and myJsonParser).
-//MqttProcessor myMqttProcessor(parser);
-
-
-
-
 void setup() {
     Serial.begin(115200);
     delay(100);
@@ -62,33 +56,11 @@ void setup() {
     LOG_INFO("Init start\n");
     storageSetup();
 
-    //initAlarmLoop()
-
     alarm_setup();
-
-
-	// debug callback setup
-    //my_alarm.setDebugCallback(GlobalDebugLogger);
-    //my_alarm.debugCallback(LOG_ERR_OK, "test\n");
 
 	// MQTT publisher setup
     // args passed to the Alarm class: static wrapper function (mqttPublishWrapper) and pointer of your client object (&mqttClient)
     //my_alarm.setPublisher(mqttPublishWrapper, &mqttClient);
-
-
-    //   if (!loadConfig(jsonConfigFname, (byte *)jsonBuffer, sizeof(jsonBuffer))) {
-    //       printf("Failed to load config file\n");
-    //       return;
-    //   }
-    //   if(!parser.parseConfigJSON(jsonBuffer)) {
-    //       printf("Failed to parse config JSON\n");
-    //       return -1;
-	//}
-
-    //parser.parseConfigJSON(jsonBuffer);
-
-    //runJsonMQTTTests(my_alarm);
-
 
     listDir(LittleFS, "/", 3);
 
@@ -108,6 +80,7 @@ void setup() {
 void loop() {
   WiFiConnect();
   // put your main code here, to run repeatedly:
+  MQTT_SERVICE(g_mqttCtx, MQTT_RECONNECT_mS);
   my_alarm.alarm_loop();
 
 }
