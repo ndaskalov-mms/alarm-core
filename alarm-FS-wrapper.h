@@ -273,7 +273,7 @@ int alarmFileSize(IOptr stream) {
 //              int   bufLen            - max buffer size
 //
 int loadConfig(const char cFileName[], byte* bufPtr, int bufLen) {
-    lprintf("Reading CSV config file %s\n", cFileName);
+    lprintf("Reading config file %s\n", cFileName);
     IOptr cFile = alarmFileOpen(cFileName, "rb");                 // alarmFopen will return void ptr which 
     if (!cFile) {                                    // in fact is ptr to FILE * or to File depends on platform
         LOG_CRITICAL("Problem opening CSV config file\n");

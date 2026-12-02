@@ -133,6 +133,8 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="alarm_core_arduino\alarm_core_arduino.ino" />
+    <None Include="alarm_core_arduino\data\alarm-app-config.json" />
+    <None Include="alarm_core_arduino\data\alarm-config.json" />
     <None Include="arduino\data\mqtt-test-vectors.json" />
   </ItemGroup>
   <ItemGroup>
