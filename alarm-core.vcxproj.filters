@@ -32,6 +32,9 @@
     <None Include="alarm_core_arduino\data\alarm-config.json">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="alarm_core_arduino\data\index1.html">
+      <Filter>Resource Files</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\alarm-core-class.h">

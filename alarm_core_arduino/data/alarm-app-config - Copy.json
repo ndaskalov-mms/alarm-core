@@ -1,0 +1,24 @@
+{
+  "mqttServer": "192.168.2.130",
+  "mqttPort": 1883,
+  "mqttUser": "mqtt-user",
+  "mqttPassword": "georgia1995",
+  "mqttClientId": "Alarm-Core-Client",
+  "WLAN_ssid": "HlebarkaES",
+  "WLAN_pwd": "4ekaj4ekajMalko",
+  "masterDataPrefix": "alarm_core_arduino/data/",
+  "jsonConfigFname": "/alarm-config.json",
+
+  "logLevel": 2,
+  "mqttReconnectIntervalMs": 3000,
+  "wifiRetryIntervalMs": 10000,
+  "mqttKeepAliveInterval": 20,
+  "mqttBufferSize": 1024,
+  "mqttQos": 1,
+  "csvConfigFname": "alarm-config.csv",
+  "jsonMqttTestVectorsFname": "mqtt-test-vectors.json",
+
+  "mqttTopicPrefix": "/alarm",
+  "mqttUseTLS": false,
+  "mqttCaCertPath": ""
+}

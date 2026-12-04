@@ -1,0 +1,719 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Alarm Configuration</title>
+    <style>
+        :root {
+            --bg: #f4f6fa;
+            --panel: #fff;
+            --ink: #172033;
+            --muted: #697386;
+            --line: #e3e8f0;
+            --accent: #2457c5;
+            --accent2: #eaf0ff;
+            --danger: #b42318;
+            --shadow: 0 8px 24px rgba(20,35,70,.07)
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif
+        }
+
+        header {
+            background: #152544;
+            color: white;
+            padding: 18px 26px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: #2c61ca;
+            display: grid;
+            place-items: center;
+            font-size: 20px
+        }
+
+        .brand h1 {
+            font-size: 18px;
+            margin: 0
+        }
+
+        .brand small {
+            color: #c6d3ec
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        button, .button {
+            border: 1px solid var(--line);
+            background: white;
+            color: var(--ink);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font: inherit;
+            cursor: pointer
+        }
+
+            button:hover, .button:hover {
+                border-color: #9bb2e8;
+                background: #f8faff
+            }
+
+        .primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white
+        }
+
+            .primary:hover {
+                background: #1c48a8;
+                color: white
+            }
+
+        .danger {
+            color: var(--danger);
+            border-color: #f1c5c2
+        }
+
+        .small {
+            padding: 5px 9px;
+            font-size: 12px
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 230px minmax(0,1fr);
+            max-width: 1500px;
+            margin: auto;
+            min-height: calc(100vh - 74px)
+        }
+
+        aside {
+            padding: 22px 14px;
+            border-right: 1px solid var(--line);
+            background: #fbfcfe
+        }
+
+        .nav-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #8791a3;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            padding: 8px 12px
+        }
+
+        .nav button {
+            width: 100%;
+            text-align: left;
+            border: 0;
+            background: transparent;
+            padding: 10px 12px;
+            margin: 2px 0;
+            color: #46536a;
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+            .nav button.active {
+                background: var(--accent2);
+                color: var(--accent);
+                font-weight: 650
+            }
+
+        .nav .ico {
+            width: 20px;
+            text-align: center
+        }
+
+        main {
+            padding: 26px;
+            min-width: 0
+        }
+
+        .topline {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 20px
+        }
+
+        h2 {
+            font-size: 23px;
+            margin: 0 0 4px
+        }
+
+        .sub {
+            color: var(--muted)
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 12px;
+            margin: 18px 0 22px
+        }
+
+        .stat {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: var(--shadow)
+        }
+
+            .stat strong {
+                font-size: 23px;
+                display: block
+            }
+
+            .stat span {
+                color: var(--muted);
+                font-size: 12px
+            }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            margin-bottom: 18px
+        }
+
+        .panel-head {
+            padding: 15px 18px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px
+        }
+
+            .panel-head h3 {
+                margin: 0;
+                font-size: 15px
+            }
+
+        .panel-body {
+            padding: 18px
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap
+        }
+
+        .search {
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            min-width: 210px;
+            font: inherit
+        }
+
+        .table-wrap {
+            overflow: auto
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            white-space: nowrap
+        }
+
+        th, td {
+            text-align: left;
+            padding: 11px 13px;
+            border-bottom: 1px solid #edf0f5
+        }
+
+        th {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: #748096;
+            background: #fafbfc
+        }
+
+        td {
+            font-size: 13px
+        }
+
+        tr:last-child td {
+            border-bottom: 0
+        }
+
+        tbody tr:hover {
+            background: #fafcff
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 99px;
+            background: #edf2fb;
+            color: #405577;
+            font-size: 11px
+        }
+
+        .bool.yes {
+            color: #167647
+        }
+
+        .bool.no {
+            color: #9a4b18
+        }
+
+        .muted {
+            color: var(--muted)
+        }
+
+        .empty {
+            padding: 28px;
+            text-align: center;
+            color: var(--muted)
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0
+        }
+
+            .field label {
+                font-size: 12px;
+                color: #58657a;
+                font-weight: 650
+            }
+
+            .field input, .field select {
+                width: 100%;
+                padding: 9px 10px;
+                border: 1px solid #d7deea;
+                border-radius: 8px;
+                font: inherit;
+                background: white;
+                color: var(--ink)
+            }
+
+                .field input:focus, .field select:focus {
+                    outline: 2px solid #c9d8ff;
+                    border-color: #7899e8
+                }
+
+        .check-field {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 0
+        }
+
+            .check-field label {
+                font-size: 13px;
+                color: var(--ink);
+                font-weight: 650;
+                margin: 0;
+                order: 2;
+            }
+
+            .check-field input {
+                order: 1;
+                margin: 0;
+                width: auto;
+                flex: 0 0 auto;
+            }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15,25,45,.48);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            z-index: 10
+        }
+
+            .modal-backdrop.show {
+                display: flex
+            }
+
+        .modal {
+            width: min(760px,100%);
+            max-height: 90vh;
+            overflow: auto;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 20px 70px rgba(0,0,0,.25)
+        }
+
+        .modal-head, .modal-foot {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px
+        }
+
+        .modal-foot {
+            border-top: 1px solid var(--line);
+            border-bottom: 0;
+            justify-content: flex-end
+        }
+
+        .modal-head h3 {
+            margin: 0
+        }
+
+        .modal-content {
+            padding: 20px
+        }
+
+        .notice {
+            padding: 11px 13px;
+            background: #fff8e8;
+            border: 1px solid #f3dfb2;
+            border-radius: 9px;
+            color: #72551c;
+            margin-bottom: 16px;
+            font-size: 12px
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        .footer-note {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 14px
+        }
+
+        tbody tr {
+            cursor: pointer
+        }
+
+        @media(max-width:850px) {
+            .layout {
+                grid-template-columns: 1fr
+            }
+
+            aside {
+                border-right: 0;
+                border-bottom: 1px solid var(--line);
+                padding: 8px 12px
+            }
+
+            .nav {
+                display: flex;
+                overflow: auto
+            }
+
+            .nav-label {
+                display: none
+            }
+
+            .nav button {
+                white-space: nowrap;
+                width: auto
+            }
+
+            .cards {
+                grid-template-columns: repeat(2,1fr)
+            }
+
+            main {
+                padding: 18px
+            }
+        }
+
+        @media(max-width:520px) {
+            header {
+                padding: 14px
+            }
+
+            .header-actions button {
+                font-size: 12px;
+                padding: 7px
+            }
+
+            .cards {
+                grid-template-columns: repeat(2,1fr)
+            }
+
+            .topline {
+                display: block
+            }
+
+                .topline .toolbar {
+                    margin-top: 12px
+                }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand"><div class="logo">⌂</div><div><h1>Alarm Configuration</h1><small>System setup &amp; configuration editor</small></div></div>
+        <div class="header-actions">
+            <button id="openAlarmBtn">Open alarm-config.json</button>
+            <button id="openAppBtn">Open alarm-app-config.json</button>
+            <button id="saveAlarmBtn" class="primary" disabled>Save alarm-config.json</button>
+            <button id="saveAppBtn" class="primary" disabled>Save alarm-app-config.json</button>
+            <span id="fileStatus" class="muted" style="align-self:center;font-size:12px"></span>
+        </div>
+    </header>
+    <div class="layout">
+        <aside>
+            <div class="nav-label">Overview</div>
+            <nav class="nav">
+                <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
+            </nav>
+            <div class="nav-label">Alarm configuration</div>
+            <nav class="nav">
+                <button data-page="partitions"><span class="ico">▣</span>Partitions</button>
+                <button data-page="zones"><span class="ico">◉</span>Zones</button>
+                <button data-page="globalOptions"><span class="ico">⚙</span>Global options</button>
+                <button data-page="pgms"><span class="ico">϶</span>PGMs</button>
+                <button data-page="keyswitches"><span class="ico">⚿</span>Keyswitches</button>
+            </nav>
+            <div class="nav-label">System</div>
+            <nav class="nav">
+                <button data-page="appSettings"><span class="ico">☷</span>Application settings</button>
+            </nav>
+            <p class="footer-note">Prototype · Changes are kept in this browser session until exported.</p>
+        </aside>
+        <main id="main"></main>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop">
+        <div class="modal">
+            <div class="modal-head"><h3 id="modalTitle">Edit</h3><button id="closeModal">✕</button></div>
+            <div class="modal-content" id="modalContent"></div>
+            <div class="modal-foot"><button id="cancelModal">Cancel</button><button class="primary" id="saveModal">Save changes</button></div>
+        </div>
+    </div>
+    <script>
+        let appConfig = null, alarmConfig = null;
+        let alarmFileHandle = null, appFileHandle = null;
+        let currentPage = "dashboard", modalState = null;
+
+        const collections = {
+        partitions:{title:"Partitions",key:"partitions",desc:"Configure alarm partitions and their timing and behavior."},
+        zones:{title:"Zones",key:"zones",desc:"Configure sensors, zone types, partition assignment and alarm behavior."},
+        pgms:{title:"Programmable outputs",key:"pgms",desc:"Configure programmable outputs (PGMs)."},
+        keyswitches:{title:"Keyswitches",key:"keyswitches",desc:"Configure physical keyswitch inputs and their actions."}
+        };
+        const labels = {
+        pName:"Partition name",pIdx:"Partition index",pValid:"Valid",pFrceOnRegArm:"Force on regular arm",pFrceOnStayArm:"Force on stay arm",pED2znFollow:"Entry delay 2 zone follow",pAlrmOutEn:"Alarm output enabled",pAlrmTime:"Alarm time (s)",pNoCutOnFire:"Do not cut on fire",pAlrmRecTime:"Alarm recovery time (s)",pED1Intvl:"Entry delay 1 interval (s)",pED2Intvl:"Entry delay 2 interval (s)",pExitDly:"Exit delay (s)",
+        zName:"Zone name",zType:"Zone type",zPartn:"Partition",zBRD:"Board ID",zID:"Zone ID",zAlarmT:"Alarm type",zShdnEn:"Shutdown enabled",zBypEn:"Bypass enabled",zStayZ:"Stay zone",zFrceEn:"Force enabled",zIntelZ:"Intelligent zone",zDlyTRM:"Delay termination",zTmprGlb:"Global tamper",zTmprOPT:"Tamper option",zAmskGlb:"Global anti-mask",zAmskOpt:"Anti-mask option",
+        pgmName:"Output name",pgmBrd:"Board ID",pgmID:"Output ID",pgmPulseLen:"Pulse length (s)",pgmValid:"Valid",
+        kswName:"Keyswitch name",partition:"Partition",type:"Type",action:"Action",boardID:"Board ID",zoneID:"Zone ID"
+        };
+        const enums = {
+        zType:["DISABLED","INSTANT","ENTRY_DELAY1","ENTRY_DELAY2","FOLLOW","STAY_DELAY1","STAY_DELAY2_ANTI_MASK","H24_BUZZER","H24_BURGLAR","H24_HOLDUP","H24_GAS","H24_HEAT","H24_WATER","H24_FREEZE","H24_FIRE_DELAYED","H24_FIRE_STANDARD"],
+        zAlarmT:["STEADY_ALARM","SILENT_ALARM","PULSED_ALARM","REPORT_ALARM"],
+        zTmprOPT:["DISABLE","TROUBLE_ONLY","ALARM_WHEN_ARMED","ALARM"],zAmskOpt:["DISABLE","TROUBLE_ONLY","ALARM_WHEN_ARMED","ALARM"],
+        TamperOpts:["DISABLE","TROUBLE_ONLY","ALARM_WHEN_ARMED","ALARM"],AntiMaskOpt:["DISABLE","TROUBLE_ONLY","ALARM_WHEN_ARMED","ALARM"],RfSprvsOpt:["DISABLE","TROUBLE_ONLY","ALARM_WHEN_ARMED","ALARM"],
+        type:["MAINTAINED","MOMENTARY"],action:["DISARM_ONLY","STAY_INSTANT_DISARM_ONLY","ARM_ONLY","REGULAR_ARM_ONLY","STAY_ARM_ONLY","FORCE_ARM_ONLY","INSTANT_ARM_ONLY"]
+};
+        const appLabels = {mqttServer:"MQTT server",mqttPort:"MQTT username",mqttPassword:"MQTT password",mqttClientId:"MQTT client ID",WLAN_ssid:"Wi-Fi SSID",WLAN_pwd:"Wi-Fi password",masterDataPrefix:"Master data prefix",jsonConfigFname:"Alarm JSON filename",logLevel:"Log level",mqttReconnectIntervalMs:"MQTT reconnect interval (ms)",wifiRetryIntervalMs:"Wi-Fi retry interval (ms)",mqttKeepAliveInterval:"MQTT keep-alive interval (s)",mqttBufferSize:"MQTT buffer size",mqttQos:"MQTT QoS",csvConfigFname:"CSV configuration filename",jsonMqttTestVectorsFname:"MQTT test vectors filename",mqttTopicPrefix:"MQTT topic prefix",mqttUseTLS:"Use MQTT TLS",mqttCaCertPath:"CA certificate path"};
+
+        function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+        function human(k){return labels[k]||appLabels[k]||k;}
+        function fieldHTML(key,value,opts={}) {
+        const label=human(key), id="f_"+key.replace(/[^a-zA-Z0-9]/g,"_");
+        if(typeof value==="boolean") return `<div class="field check-field"><input id="${id}" data-key="${esc(key)}" type="checkbox" ${value?"checked":""}><label for="${id}">${esc(label)}</label></div>`;
+        const choices=opts.choices||enums[key];
+        if(choices) return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" data-key="${esc(key)}">${choices.map(x=>`<option ${x===value?"selected":""}>${esc(x)}</option>`).join("")}${choices.includes(value)?"":`<option selected>${esc(value)}</option>`}</select></div>`;
+        const type=typeof value==="number"?"number":(key.toLowerCase().includes("password")||key.toLowerCase().includes("_pwd")?"password":"text");
+        return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" data-key="${esc(key)}" type="${type}" value="${esc(value)}" ${type==="number"?'step="1"':""}></div>`;
+        }
+        function renderDashboard(){
+        const a=alarmConfig;
+        return `<div class="topline"><div><h2>Dashboard</h2><div class="sub">Overview of the current alarm system configuration</div></div></div>
+        <div class="cards">
+        <div class="stat"><strong>${a.partitions?.length||0}</strong><span>Partitions</span></div><div class="stat"><strong>${a.zones?.length||0}</strong><span>Zones</span></div><div class="stat"><strong>${a.pgms?.length||0}</strong><span>Programmable outputs</span></div><div class="stat"><strong>${a.keyswitches?.length||0}</strong><span>Keyswitches</span></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>Configuration files</h3><span class="pill">Loaded</span></div><div class="panel-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px">
+        <div><b>alarm-config.json</b><p class="muted">Partitions, zones, global options, PGMs and keyswitches.</p></div>
+        <div><b>alarm-app-config.json</b><p class="muted">MQTT, Wi-Fi, file paths and communication parameters.</p></div>
+        </div></div></div>
+        <div class="notice">Prototype behavior: edits are held in browser memory. Use Export to download the updated JSON files. No live server or MQTT connection is made.</div>`;
+        }
+        function renderCollection(page){
+        const cfg=collections[page], rows=alarmConfig[cfg.key]||[];
+        const keys=rows.length?Object.keys(rows[0]):[];
+        return `<div class="topline"><div><h2>${cfg.title}</h2><div class="sub">${cfg.desc}</div></div><div class="toolbar"><button class="small danger" onclick="deleteSelected('${page}')">Delete selected</button><button class="primary" onclick="openEditor('${page}',-1)">＋ Add ${page==="pgms"?"output":page==="keyswitches"?"keyswitch":page.slice(0,-1)}</button></div></div>
+        <div class="panel"><div class="panel-head"><h3>${rows.length} records</h3><div class="toolbar"><input class="search" id="tableSearch" placeholder="Search ${cfg.title.toLowerCase()}..." oninput="filterRows()"></div></div>
+        <div class="table-wrap"><table><thead><tr><th style="width:32px"><input type="checkbox" onclick="toggleAllRows(this)"></th>${keys.map(k=>`<th>${esc(human(k))}</th>`).join("")}</tr></thead><tbody id="tableBody">
+        ${rows.map((r,i)=>`<tr data-search="${esc(Object.values(r).join(" ").toLowerCase())}" onclick="openEditor('${page}',${i})">
+        <td onclick="event.stopPropagation()"><input type="checkbox" class="rowCheck" data-index="${i}"></td>
+        ${keys.map(k=>`<td>${typeof r[k]==="boolean"?`<span class="bool ${r[k]?"yes":"no"}">${r[k]?"Yes":"No"}</span>`:esc(r[k])}</td>`).join("")}
+        </tr>`).join("")}
+        </tbody></table>${rows.length?"":'<div class="empty">No records yet. Add the first record to get started.</div>'}</div></div>`;
+        }
+        function renderObjectForm(title,obj,kind){
+        const entries=Object.entries(obj);
+        return `<div class="form-grid">${entries.map(([k,v])=>fieldHTML(k,v)).join("")}</div>`;
+        }
+        function renderGlobal(){
+        const o=alarmConfig.globalOptions||{};
+        return `<div class="topline"><div><h2>Global options</h2><div class="sub">System-wide supervision, tamper, anti-mask and trouble settings.</div></div><button class="primary" onclick="openGlobalEditor()">Edit global options</button></div>
+        <div class="panel"><div class="panel-head"><h3>Current settings</h3><span class="pill">${Object.keys(o).length} parameters</span></div><div class="panel-body"><div class="form-grid">${Object.entries(o).map(([k,v])=>`<div class="field"><label>${esc(human(k))}</label><div>${typeof v==="boolean"?`<span class="bool ${v?"yes":"no"}">${v?"Enabled":"Disabled"}</span>`:esc(v)}</div></div>`).join("")}</div></div></div>`;
+        }
+        function renderApp(){
+        return `<div class="topline"><div><h2>Application settings</h2><div class="sub">Server connectivity and application-level parameters.</div></div><button class="primary" onclick="openAppEditor()">Edit settings</button></div>
+        <div class="notice">Credentials are masked while editing. In a production implementation, secrets should not be sent to the browser unless absolutely necessary.</div>
+        <div class="panel"><div class="panel-head"><h3>Current application configuration</h3><span class="pill">${Object.keys(appConfig).length} parameters</span></div><div class="panel-body"><div class="form-grid">${Object.entries(appConfig).map(([k,v])=>`<div class="field"><label>${esc(human(k))}</label><div>${(k.toLowerCase().includes("password")||k.toLowerCase().includes("_pwd"))?"•••••••••":typeof v==="boolean"?(v?"Enabled":"Disabled"):esc(v)}</div></div>`).join("")}</div></div></div>`;
+        }
+        function render(){
+        document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===currentPage));
+        const main=document.getElementById("main");
+        if(currentPage!=="appSettings" && !alarmConfig){ main.innerHTML=`<div class="notice">Open alarm-config.json using the button above to begin editing.</div>`; return; }
+        if(currentPage==="appSettings" && !appConfig){ main.innerHTML=`<div class="notice">Open alarm-app-config.json using the button above to begin editing.</div>`; return; }
+        main.innerHTML=currentPage==="dashboard"?renderDashboard():collections[currentPage]?renderCollection(currentPage):currentPage==="globalOptions"?renderGlobal():renderApp();
+        }
+        function filterRows(){const q=(document.getElementById("tableSearch")?.value||"").toLowerCase();document.querySelectorAll("#tableBody tr").forEach(tr=>tr.style.display=tr.dataset.search.includes(q)?"":"none");}
+        function toggleAllRows(cb){document.querySelectorAll(".rowCheck").forEach(c=>c.checked=cb.checked);}
+        function deleteSelected(page){
+        const key=collections[page].key;
+        const indices=[...document.querySelectorAll(".rowCheck:checked")].map(c=>Number(c.dataset.index));
+        if(!indices.length){alert("No rows selected.");return;}
+        if(!confirm(`Delete ${indices.length} record(s)?`))return;
+        indices.sort((a,b)=>b-a).forEach(i=>alarmConfig[key].splice(i,1));
+        render();
+        }
+        function openEditor(page,index){
+        const key=collections[page].key, isNew=index<0, rows=alarmConfig[key];
+        let obj=isNew?newRecord(page):structuredClone(rows[index]);
+        modalState={type:"row",page,index,obj};
+        document.getElementById("modalTitle").textContent=(isNew?"Add ":"Edit ")+collections[page].title.slice(0,-1);
+        document.getElementById("modalContent").innerHTML=renderObjectForm("",obj,page);
+        document.getElementById("modalBackdrop").classList.add("show");
+        }
+        function newRecord(page){
+        const templates={partitions:{pName:"New partition",pIdx:1,pValid:true,pFrceOnRegArm:false,pFrceOnStayArm:false,pED2znFollow:false,pAlrmOutEn:true,pAlrmTime:120,pNoCutOnFire:true,pAlrmRecTime:30,pED1Intvl:30,pED2Intvl:45,pExitDly:60,pFollow1:0,pFollow2:0,pFollow3:0,pFollow4:0,pFollow5:0,pFollow6:0,pFollow7:0,pFollow8:0},
+        zones:{zName:"New zone",zType:"INSTANT",zPartn:1,zBRD:0,zID:0,zAlarmT:"STEADY_ALARM",zShdnEn:false,zBypEn:true,zStayZ:false,zFrceEn:false,zIntelZ:false,zDlyTRM:false,zTmprGlb:true,zTmprOPT:"TROUBLE_ONLY",zAmskGlb:true,zAmskOpt:"DISABLE"},
+        pgms:{pgmName:"New output",pgmBrd:0,pgmID:0,pgmPulseLen:0,pgmValid:true},
+        keyswitches:{kswName:"New keyswitch",partition:0,type:"MAINTAINED",action:"REGULAR_ARM_ONLY",boardID:0,zoneID:0}};
+        return structuredClone(templates[page]);
+        }
+        function openGlobalEditor(){modalState={type:"global"};document.getElementById("modalTitle").textContent="Edit global options";document.getElementById("modalContent").innerHTML=renderObjectForm("",alarmConfig.globalOptions);document.getElementById("modalBackdrop").classList.add("show");}
+        function openAppEditor(){modalState={type:"app"};document.getElementById("modalTitle").textContent="Edit application settings";document.getElementById("modalContent").innerHTML=renderObjectForm("",appConfig);document.getElementById("modalBackdrop").classList.add("show");}
+        function readForm(original){
+        const result={...original};
+        document.querySelectorAll("#modalContent [data-key]").forEach(el=>{
+        const k=el.dataset.key;let val=el.type==="checkbox"?el.checked:el.value;
+        if(el.type==="number")val=Number(val);
+        result[k]=val;
+        });return result;
+        }
+        function closeModal(){document.getElementById("modalBackdrop").classList.remove("show");modalState=null;}
+        function saveModal(){
+        if(!modalState)return;
+        if(modalState.type==="row"){
+        const key=collections[modalState.page].key, updated=readForm(modalState.obj);
+        if(modalState.index<0)alarmConfig[key].push(updated);else alarmConfig[key][modalState.index]=updated;
+        }else if(modalState.type==="global")alarmConfig.globalOptions=readForm(alarmConfig.globalOptions);
+        else appConfig=readForm(appConfig);
+        closeModal();render();
+        }
+        function exportAlarm(){download("alarm-config.json",alarmConfig);}
+        function exportAll(){download("alarm-config.json",alarmConfig);setTimeout(()=>download("alarm-app-config.json",appConfig),350);}
+        function setStatus(msg){document.getElementById("fileStatus").textContent=msg;}
+
+        async function openAlarmFile(){
+            try{
+                [alarmFileHandle]=await window.showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}]});
+                const file=await alarmFileHandle.getFile();
+                alarmConfig=JSON.parse(await file.text());
+                document.getElementById("saveAlarmBtn").disabled=false;
+                setStatus("Loaded "+file.name);
+                render();
+            }catch(err){ if(err.name!=="AbortError") alert("Failed to open file: "+err.message); }
+        }
+
+        async function openAppFile(){
+            try{
+                [appFileHandle]=await window.showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}]});
+                const file=await appFileHandle.getFile();
+                appConfig=JSON.parse(await file.text());
+                document.getElementById("saveAppBtn").disabled=false;
+                setStatus("Loaded "+file.name);
+                render();
+            }catch(err){ if(err.name!=="AbortError") alert("Failed to open file: "+err.message); }
+        }
+
+        async function saveAlarmFile(){
+            if(!alarmFileHandle){alert("Open alarm-config.json first.");return;}
+            try{
+                const writable=await alarmFileHandle.createWritable();
+                await writable.write(JSON.stringify(alarmConfig,null,2));
+                await writable.close();
+                setStatus("Saved alarm-config.json at "+new Date().toLocaleTimeString());
+            }catch(err){alert("Failed to save file: "+err.message);}
+        }
+
+        async function saveAppFile(){
+            if(!appFileHandle){alert("Open alarm-app-config.json first.");return;}
+            try{
+                const writable=await appFileHandle.createWritable();
+                await writable.write(JSON.stringify(appConfig,null,2));
+                await writable.close();
+                setStatus("Saved alarm-app-config.json at "+new Date().toLocaleTimeString());
+            }catch(err){alert("Failed to save file: "+err.message);}
+        }
+
+        document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{currentPage=b.dataset.page;render();}));
+        document.getElementById("closeModal").onclick=closeModal;document.getElementById("cancelModal").onclick=closeModal;document.getElementById("saveModal").onclick=saveModal;
+        document.getElementById("openAlarmBtn").onclick=openAlarmFile;
+        document.getElementById("openAppBtn").onclick=openAppFile;
+        document.getElementById("saveAlarmBtn").onclick=saveAlarmFile;
+        document.getElementById("saveAppBtn").onclick=saveAppFile;
+
+        if(!window.showOpenFilePicker){
+            alert("Your browser does not support the File System Access API (needs Chrome/Edge). File open/save will not work.");
+        }
+    </script>
+</body>
+</html>
