@@ -1,0 +1,981 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#pragma once
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+enum ALARM_DOMAINS_t {
+	RESERVED		= 0,				
+	ZONES_CFG		= 0x10,
+	ZONES_CMD		= 0x11,
+	PARTITIONS_CFG	= 0x20,
+	PARTITIONS_CMD	= 0x21,
+	PGMS_CFG		= 0x40,
+	PGMS_CMD		= 0x41,
+	KEYSW_CFG		= 0x80,
+	KEYSW_CMD		= 0x81,
+	GLOBAL_OPT_CFG	= 0x100,
+	GLOBAL_OPT_CMD	= 0x101,
+};
+
+
+enum PGM_CMDS_t {
+	PGM_OFF			= 1,
+	PGM_ON			= 2,
+	PGM_PULSE		= 3,
+};
+
+
+
+enum ZONE_CMDS_t {
+
+	ZONE_BYPASS_CMD		= 1,    
+	ZONE_UNBYPASS_CMD	= 2,	
+	ZONE_CLOSE_CMD		= 3,
+	ZONE_OPEN_CMD		= 4,
+	ZONE_AMASK_ON_CMD	= 5,
+	ZONE_AMASK_OFF_CMD	= 6,
+	ZONE_TAMPER_ON_CMD	= 7,
+	ZONE_TAMPER_OFF_CMD = 8,
+	ZONE_ANAL_SET_CMD	= 9,
+	ZONE_DIG_SET_CMD	= 10,
+	ZONE_RESERVED_CMD	= 0xFF, 
+};
+
+
+enum  ARM_METHODS_t {
+	INVALID_CMD		= -1,
+	DISARM			= 0,
+	REGULAR_ARM		= 0x1,
+	FORCE_ARM		= 0x2,
+	INSTANT_ARM		= 0x4,
+	STAY_ARM		= 0x8,
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#pragma once
+
+
+
+
+
+const char TRUE_t[] = "true";
+const char FALSE_t[] = "false";
+
+
+
+
+
+
+
+union parsedValue {
+	int i;
+	bool b;
+	char s[32]; 
+};
+
+enum timeoutOper {
+	TIMER_SET = 1,
+	TIMER_GET = 2,
+	TIMER_FORCE = 3,
+};
+
+
+
+
+
+
+
+
+
+
+
+
+enum {
+	ERR_NO_ERR			=	 0,
+	ERR_IDX_NOT_FND		=	-1,									
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+enum CMD_EXEC_t {
+	ALL_DONE					= 0,
+	TO_IMPLEMENT				= 1,
+	TO_VERIFY					= 2,
+	TO_REPORT					= 3,
+};
+
+
+
+
+enum ZONE_DEFS_t {
+    ZONE_DISABLED				= 0x0 ,
+    INSTANT						= 0x1 ,
+	FOLLOW						= 0x2,
+    ENTRY_DELAY1				= 0x4 ,
+    ENTRY_DELAY2				= 0x8 ,
+	STAY_DELAY1					= 0x10,
+    STAY_DELAY2_ANTI_MASK		= 0x20,
+    H24_BUZZER					= 0x40,
+    H24_BURGLAR					= 0x80,
+	
+    H24_HOLDUP					= 0x100,
+    H24_GAS						= 0x200,
+    H24_HEAT					= 0x400,
+    H24_WATER					= 0x800,
+    H24_FREEZE					= 0x1000,
+    H24_FIRE_DELAYED			= 0x2000,
+    H24_FIRE_STANDARD			= 0x4000,
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+enum ZONE_STAT_CHANGES_t {
+	ZONE_STATE_CHANGED			= 0x1,
+	ZONE_BYPASS_CHANGED			= 0x2,
+	ZONE_USR_BYPASS_CHANGED		= 0x4,
+};
+
+struct zoneStates_t {
+	unsigned int state; 
+	const char	stateTitle[32];
+};
+
+enum PRINT_CLASS_t	{
+	PRTCLASS_ALL		= 0,
+	PRTCLASS_LINE_ERR,
+	PRTCLASS_GENERAL
+};
+
+
+
+
+
+enum ALARM_TYPES_t {
+	NO_ALARM = 0x0,
+	STEADY_ALARM						= 0x1,
+	PULSED_ALARM						= 0X2,
+	SILENT_ALARM						= 0x4,
+	REPORT_ALARM						= 0x8,
+};
+
+enum LINE_ERR_OPT_t {
+	LINE_ERR_OPT_DISABLED				= 0,
+	LINE_ERR_OPT_TROUBLE_ONLY			= 0x1,
+	LINE_ERR_OPT_ALARM_WHEN_ARMED		= 0x2,
+	LINE_ERR_OPT_ALARM					= 0x3,
+};
+
+enum PARTITIONS {
+    PARTITION1			= 0,
+    PARTITION2			= 1,
+    PARTITION3			= 2,
+    PARTITION4			= 3,
+    PARTITION5			= 4,
+    PARTITION6			= 5,
+    PARTITION7			= 6,
+    PARTITION8			= 7,
+};
+
+
+
+enum PART_STAT_CHANGES_t {
+	CHG_NO_CHANGE			= 0,
+	CHG_ENTRY_DELAY1_TIMER	= 1,
+	CHG_ENTRY_DELAY2_TIMER	= 2,
+	CHG_EXIT_DELAY_TIMER	= 4,
+	
+	CHG_ZONE_CHANGED		= 16,
+	CHG_NEW_CMD				= 32,
+};
+
+
+
+
+
+
+
+
+enum  BYPASS_REQ_t {
+	USER_REQ			= 0,
+	REGULAR_ARM_REQ		= 0x1,
+	FORCE_ARM_REQ		= 0x2,
+	INSTANT_ARM_REQ		= 0x4,
+	STAY_ARM_REQ		= 0x8,
+};
+
+
+
+enum  KEYSW_OPTS_t {
+    ENABLED 						= 0x1,                            
+    MAINTAINED           			= 0x2, 				 
+    GEN_UTL_KEY_ON_OPEN_AND_CLOSE	= 0x4,         
+};
+
+enum  KEYSW_ACTS_t {
+    DISARM_ONLY						= 0x1,                            
+    STAY_INSTANT_DISARM_ONLY, 				 
+    ARM_ONLY,
+	REGULAR_ARM_ONLY,
+	STAY_ARM_ONLY,
+	FORCE_ARM_ONLY,
+	INSTANT_ARM_ONLY,
+};
+
+enum entryDelay_t {
+	NOT_STARTED						= 0,
+	RUNNING							= 0x1,
+	DONE							= 0x2,
+};
+
+
+
+struct ALARM_ZONE {
+	uint16_t  valid;				
+	char	zoneName[32];		
+	byte	boardID;
+	byte	zoneID;
+	uint16_t zoneType;				
+	byte	zonePartition;			
+	byte	zoneAlarmType;			
+	byte	zoneShdwnEn;
+	byte	zoneBypassEn;
+	byte	zoneStayZone;
+	byte	zoneForceEn;
+	byte	zoneIntelizone;
+	byte	delayTrm;
+	byte	zoneTamperFpanel;		
+	byte	zoneTamperOpts;			
+	byte	zoneAmaskFpanel;		
+	byte	zoneAmaskOpts;			
+};
+
+struct ALARM_ZONE_RT {				
+	byte  	zoneStat;               
+	byte  	bypassed;			    
+	byte    changed;				
+	byte  	in_alarm;				
+	byte  	in_trouble;				
+	byte  	ignorredTamper;			
+	byte  	ignorredAmask;			
+	byte  	openEDSD1zone;			
+	byte  	openEDSD2zone;			
+};      
+
+
+struct ALARM_PGM {
+	uint16_t  valid;				
+	byte	boardID;
+	byte	pgmID;					
+	byte    pgmFSM;					
+	byte	cValue;             	
+	byte	tValue;             	
+	byte	sValue;            		
+	byte	pulseLen;				
+	char	pgmName[32];		
+};
+
+
+struct ALARM_KEYSW {
+	uint16_t valid;					
+	byte  partition;				
+	byte  type;						
+	byte  action;					
+	byte  boardID;					
+	byte  zoneID;					
+	char  keyswName[32];			
+};  
+
+struct ALARM_GLOBAL_OPTS_t {		
+	byte maxSlaveBrds;				
+	byte restrOnSprvsLoss;
+	byte restrOnTamper;             
+	byte restrOnACfail;
+	byte restrOnBatFail;            
+	byte restrOnBellFail;
+	byte restrOnBrdFail;
+	byte restrOnAntimask;
+	byte troubleLatch;				
+	byte tamperBpsOpt;				
+	byte tamperOpts;				
+	byte antiMaskOpt;				
+	byte rfSprvsOpt;				
+
+
+	byte SprvsLoss;
+	byte ACfail;
+	byte BatFail;
+	byte BellFail;
+	byte BrdFail;
+};
+
+
+struct ALARM_PARTITION_t {
+	
+	uint16_t valid;					
+	byte partIdx;					
+	byte forceOnRegularArm;			
+	byte forceOnStayArm;			
+	byte followEntryDelay2;			
+	byte alarmOutputEn;				
+	byte alarmCutOffTime;			
+	byte noCutOffOnFire;			
+	byte alarmRecycleTime;			
+	byte entryDelay1Intvl;			
+	byte entryDelay2Intvl;			
+	byte exitDelay;					
+	char partitionName[32];	
+	
+	
+	byte follows[8];	
+};
+
+struct partitionTimer_t {
+	byte	timerFSM;				
+	byte	timerDelay;				
+	byte	changedMask;			
+	byte	bypassWhat;				
+	byte	bypassMask;				
+	unsigned long timerStart_ms;	
+};
+
+
+struct ALARM_PARTITION_RUN_TIME_t {
+	byte newCmd = 0;						
+	ARM_METHODS_t armStatus = DISARM;		
+	ARM_METHODS_t targetArmStatus = DISARM;	
+	unsigned long armTime = 0;				
+	byte changed = 0;						
+	struct partitionTimer_t partitionTimers[3] = {
+		{NOT_STARTED,0,CHG_EXIT_DELAY_TIMER,	(INSTANT | FOLLOW | ENTRY_DELAY1 | ENTRY_DELAY2 | STAY_DELAY1 | STAY_DELAY2_ANTI_MASK),	0x01, 0},
+		{NOT_STARTED,0,CHG_ENTRY_DELAY1_TIMER,	(FOLLOW | ENTRY_DELAY1 | STAY_DELAY1), 0x02, 0},
+		{NOT_STARTED,0,CHG_ENTRY_DELAY2_TIMER,	(FOLLOW | ENTRY_DELAY2 | STAY_DELAY2_ANTI_MASK), 0x02, 0}
+	};
+};
+
+
+struct ALARM_PARTITION_STATS_t {
+	byte openZonesCnt;				
+	byte bypassedZonesCnt;			
+	byte openZonesCntEDSD1;			
+	byte openZonesCntEDSD2;			
+	byte notBypassedEntyDelayZones; 
+	byte tamperZonesCnt;			
+	byte ignorredTamperZonesCnt;	
+	byte amaskZonesCnt;				
+	byte ignorredAmaskZonesCnt;		
+	byte alarmZonesCnt;				
+};
+
+
+
+
+
+
+
+
+
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+{
+    "limits": {
+        "maxRecords": {
+            "zones"      : 256,
+                "partitions" : 8,
+                "pgms" : 32,
+                "keyswitches" : 32
+        },
+            "nameLen"      : 32,
+            "maxFollowPart" : 8
+    },
+
+        "zones": {
+    "zName": { "label": "Zone name", "type" : "string", "maxLength" : 32 },
+        "zType" : { "label": "Zone type", "type" : "enum", "values" : [
+            "DISABLED", "INSTANT", "ENTRY_DELAY1", "ENTRY_DELAY2",
+            "FOLLOW", "STAY_DELAY1", "STAY_DELAY2_ANTI_MASK", "H24_BUZZER",
+            "H24_BURGLAR", "H24_HOLDUP", "H24_GAS", "H24_HEAT",
+            "H24_WATER", "H24_FREEZE", "H24_FIRE_DELAYED", "H24_FIRE_STANDARD"
+        ] },
+        "zPartn" : { "label": "Partition", "type" : "number", "min" : 1, "max" : 8 },
+        "zBRD" : { "label": "Board ID", "type" : "number", "min" : 0, "max" : 255 },
+        "zID" : { "label": "Zone ID", "type" : "number", "min" : 0, "max" : 256 },
+        "zAlarmT" : { "label": "Alarm type", "type" : "enum", "values" : [
+            "STEADY_ALARM", "SILENT_ALARM", "PULSED_ALARM", "REPORT_ALARM"
+        ] },
+        "zShdnEn" : { "label": "Shutdown enabled", "type" : "boolean" },
+        "zBypEn" : { "label": "Bypass enabled", "type" : "boolean" },
+        "zStayZ" : { "label": "Stay zone", "type" : "boolean" },
+        "zFrceEn" : { "label": "Force enabled", "type" : "boolean" },
+        "zIntelZ" : { "label": "Intelligent zone", "type" : "boolean" },
+        "zDlyTRM" : { "label": "Delay termination", "type" : "boolean" },
+        "zTmprGlb" : { "label": "Global tamper", "type" : "boolean" },
+        "zTmprOPT" : { "label": "Tamper option", "type" : "enum", "values" : [
+            "DISABLE", "TROUBLE_ONLY",
+            "ALARM_WHEN_ARMED", "ALARM"
+        ] },
+        "zAmskGlb" : { "label": "Global anti-mask", "type" : "boolean" },
+        "zAmskOpt" : { "label": "Anti-mask option", "type" : "enum", "values" : [
+            "DISABLE", "TROUBLE_ONLY",
+            "ALARM_WHEN_ARMED", "ALARM"
+        ] }
+    },
+
+        "partitions": {
+    "pName": { "label": "Partition name", "type" : "string", "maxLength" : 32 },
+        "pIdx" : { "label": "Partition index", "type" : "number", "min" : 1, "max" : 8 },
+        "pValid" : { "label": "Valid", "type" : "boolean" },
+        "pFrceOnRegArm" : { "label": "Force on regular arm", "type" : "boolean" },
+        "pFrceOnStayArm" : { "label": "Force on stay arm", "type" : "boolean" },
+        "pED2znFollow" : { "label": "Entry delay 2 zone follow", "type" : "boolean" },
+        "pAlrmOutEn" : { "label": "Alarm output enabled", "type" : "boolean" },
+        "pAlrmTime" : { "label": "Alarm time (s)", "type" : "number", "min" : 1, "max" : 255 },
+        "pNoCutOnFire" : { "label": "Do not cut on fire", "type" : "boolean" },
+        "pAlrmRecTime" : { "label": "Alarm recovery time (s)", "type" : "number", "min" : 1, "max" : 255 },
+        "pED1Intvl" : { "label": "Entry delay 1 interval (s)", "type" : "number", "min" : 1, "max" : 255 },
+        "pED2Intvl" : { "label": "Entry delay 2 interval (s)", "type" : "number", "min" : 1, "max" : 255 },
+        "pExitDly" : { "label": "Exit delay (s)", "type" : "number", "min" : 1, "max" : 255 },
+        "pFollow1" : { "label": "Follow zone 1", "type" : "number", "min" : 0, "max" : 8 },
+        "pFollow2" : { "label": "Follow zone 2", "type" : "number", "min" : 0, "max" : 8 },
+        "pFollow3" : { "label": "Follow zone 3", "type" : "number", "min" : 0, "max" : 8 },
+        "pFollow4" : { "label": "Follow zone 4", "type" : "number", "min" : 0, "max" : 8 },
+        "pFollow5" : { "label": "Follow zone 5", "type" : "number", "min" : 0, "max" : 8 },
+        "pFollow6" : { "label": "Follow zone 6", "type" : "number", "min" : 0, "max" : 8 },
+        "pFollow7" : { "label": "Follow zone 7", "type" : "number", "min" : 0, "max" : 8 },
+        "pFollow8" : { "label": "Follow zone 8", "type" : "number", "min" : 0, "max" : 8 }
+    },
+
+        "pgms": {
+    "pgmName": { "label": "Output name", "type" : "string", "maxLength" : 32 },
+        "pgmBrd" : { "label": "Board ID", "type" : "number", "min" : 0, "max" : 255 },
+        "pgmID" : { "label": "Output ID", "type" : "number", "min" : 0, "max" : 32 },
+        "pgmPulseLen" : { "label": "Pulse length (s)", "type" : "number", "min" : 0, "max" : 255 },
+        "pgmValid" : { "label": "Valid", "type" : "boolean" }
+    },
+
+        "globalOptions": {
+    "MaxSlaves": { "label": "Max slave boards", "type" : "number", "min" : 0, "max" : 255 },
+        "RestrSprvsL" : { "label": "Restrict on supervision loss", "type" : "boolean" },
+        "RestrTamper" : { "label": "Restrict on tamper", "type" : "boolean" },
+        "RestrACfail" : { "label": "Restrict on AC fail", "type" : "boolean" },
+        "RestrBatFail" : { "label": "Restrict on battery fail", "type" : "boolean" },
+        "RestrOnBell" : { "label": "Restrict on bell fail", "type" : "boolean" },
+        "RestrOnBrdFail" : { "label": "Restrict on board fail", "type" : "boolean" },
+        "RestrOnAmask" : { "label": "Restrict on anti-mask", "type" : "boolean" },
+        "TroubleLatch" : { "label": "Trouble latch", "type" : "boolean" },
+        "TamperBpsOpt" : { "label": "Tamper bypass option", "type" : "boolean" },
+        "TamperOpts" : { "label": "Tamper option", "type" : "enum", "values" : [
+            "DISABLE", "TROUBLE_ONLY",
+            "ALARM_WHEN_ARMED", "ALARM"
+        ] },
+        "AntiMaskOpt" : { "label": "Anti-mask option", "type" : "enum", "values" : [
+            "DISABLE", "TROUBLE_ONLY",
+            "ALARM_WHEN_ARMED", "ALARM"
+        ] },
+        "RfSprvsOpt" : { "label": "RF supervision option", "type" : "enum", "values" : [
+            "DISABLE", "TROUBLE_ONLY",
+            "ALARM_WHEN_ARMED", "ALARM"
+        ] },
+        "SprvsLoss" : { "label": "Supervision loss count", "type" : "number", "min" : 0, "max" : 255 },
+        "ACfail" : { "label": "AC fail count", "type" : "number", "min" : 0, "max" : 255 },
+        "BatFail" : { "label": "Battery fail count", "type" : "number", "min" : 0, "max" : 255 },
+        "BellFail" : { "label": "Bell fail count", "type" : "number", "min" : 0, "max" : 255 },
+        "BrdFail" : { "label": "Board fail count", "type" : "number", "min" : 0, "max" : 255 }
+    },
+
+        
+        
+        "keyswitches": {
+        "kswName"  : { "label": "Keyswitch name", "type" : "string", "maxLength" : 32 },
+            "partition" : { "label": "Partition", "type" : "number", "min" : 0, "max" : 8 },
+            "type" : { "label": "Type", "type" : "enum", "values" : ["MAINTAINED", "MOMENTARY"] },
+            "action" : { "label": "Action", "type" : "enum", "values" : [
+                "DISARM_ONLY", "STAY_INSTANT_DISARM_ONLY", "ARM_ONLY", "REGULAR_ARM_ONLY",
+                "STAY_ARM_ONLY", "FORCE_ARM_ONLY", "INSTANT_ARM_ONLY"
+            ] },
+            "boardID" : { "label": "Board ID", "type" : "number", "min" : 0, "max" : 255 },
+            "zoneID" : { "label": "Zone ID", "type" : "number", "min" : 0, "max" : 256 }
+    },
+
+        
+        
+        
+        "appSettings": {
+    "mqttServer": { "label": "MQTT server", "type" : "string", "maxLength" : 64 },
+        "mqttPort" : { "label": "MQTT port", "type" : "number", "min" : 1, "max" : 65535 },
+        "mqttUser" : { "label": "MQTT username", "type" : "string", "maxLength" : 32 },
+        "mqttPassword" : { "label": "MQTT password", "type" : "password", "maxLength" : 32 },
+        "mqttClientId" : { "label": "MQTT client ID", "type" : "string", "maxLength" : 32 },
+        "WLAN_ssid" : { "label": "Wi-Fi SSID", "type" : "string", "maxLength" : 32 },
+        "WLAN_pwd" : { "label": "Wi-Fi password", "type" : "password", "maxLength" : 64 },
+        "masterDataPrefix" : { "label": "Master data prefix", "type" : "string", "maxLength" : 64 },
+        "jsonConfigFname" : { "label": "Alarm JSON filename", "type" : "string", "maxLength" : 64 },
+
+        "logLevel" : { "label": "Log level", "type" : "number", "min" : 0, "max" : 5 },
+        "mqttReconnectIntervalMs" : { "label": "MQTT reconnect interval (ms)", "type" : "number", "min" : 0, "max" : 4294967295 },
+        "wifiRetryIntervalMs" : { "label": "Wi-Fi retry interval (ms)", "type" : "number", "min" : 0, "max" : 4294967295 },
+        "mqttKeepAliveInterval" : { "label": "MQTT keep-alive interval (s)", "type" : "number", "min" : 0, "max" : 65535 },
+        "mqttBufferSize" : { "label": "MQTT buffer size", "type" : "number", "min" : 0, "max" : 65535 },
+        "mqttQos" : { "label": "MQTT QoS", "type" : "enum", "values" : [0, 1, 2] },
+        "csvConfigFname" : { "label": "CSV configuration filename", "type" : "string", "maxLength" : 64 },
+        "jsonMqttTestVectorsFname" : { "label": "MQTT test vectors filename", "type" : "string", "maxLength" : 64 },
+
+        "mqttTopicPrefix" : { "label": "MQTT topic prefix", "type" : "string", "maxLength" : 32 },
+        "mqttUseTLS" : { "label": "Use MQTT TLS", "type" : "boolean" },
+        "mqttCaCertPath" : { "label": "CA certificate path", "type" : "string", "maxLength" : 64 }
+    }
+}

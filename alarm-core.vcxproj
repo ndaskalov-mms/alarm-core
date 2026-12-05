@@ -136,7 +136,9 @@
     <None Include="alarm_core_arduino\data\alarm-app-config.json" />
     <None Include="alarm_core_arduino\data\alarm-config.json" />
     <None Include="alarm_core_arduino\data\index1.html" />
+    <None Include="alarm_core_arduino\data\ui-schema.json" />
     <None Include="arduino\data\mqtt-test-vectors.json" />
+    <None Include="generate-web-content\gen-ui-schema.ps1" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="alarm-core-app.h" />
@@ -147,6 +149,7 @@
     <ClInclude Include="alarm-core-tests.h" />
     <ClInclude Include="alarm-core.h" />
     <ClInclude Include="alarm-FS-wrapper.h" />
+    <ClInclude Include="alarm_core_arduino\data\ui-schema.template.h" />
     <ClInclude Include="jsonTestVectors.h" />
     <ClInclude Include="src\alarm-core-internal-defs.h" />
     <ClInclude Include="src\alarm-core-class.h" />

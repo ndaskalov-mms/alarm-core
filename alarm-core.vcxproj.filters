@@ -35,6 +35,12 @@
     <None Include="alarm_core_arduino\data\index1.html">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="generate-web-content\gen-ui-schema.ps1">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="alarm_core_arduino\data\ui-schema.json">
+      <Filter>Resource Files</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\alarm-core-class.h">
@@ -84,6 +90,9 @@
     </ClInclude>
     <ClInclude Include="alarm-core-app.h">
       <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="alarm_core_arduino\data\ui-schema.template.h">
+      <Filter>Resource Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -535,6 +535,7 @@
         let appConfig = null, alarmConfig = null;
         let alarmFileHandle = null, appFileHandle = null;
         let currentPage = "dashboard", modalState = null;
+        let uiSchema = null;
 
         const collections = {
         partitions:{title:"Partitions",key:"partitions",desc:"Configure alarm partitions and their timing and behavior."},
@@ -558,14 +559,26 @@
         const appLabels = {mqttServer:"MQTT server",mqttPort:"MQTT username",mqttPassword:"MQTT password",mqttClientId:"MQTT client ID",WLAN_ssid:"Wi-Fi SSID",WLAN_pwd:"Wi-Fi password",masterDataPrefix:"Master data prefix",jsonConfigFname:"Alarm JSON filename",logLevel:"Log level",mqttReconnectIntervalMs:"MQTT reconnect interval (ms)",wifiRetryIntervalMs:"Wi-Fi retry interval (ms)",mqttKeepAliveInterval:"MQTT keep-alive interval (s)",mqttBufferSize:"MQTT buffer size",mqttQos:"MQTT QoS",csvConfigFname:"CSV configuration filename",jsonMqttTestVectorsFname:"MQTT test vectors filename",mqttTopicPrefix:"MQTT topic prefix",mqttUseTLS:"Use MQTT TLS",mqttCaCertPath:"CA certificate path"};
 
         function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
-        function human(k){return labels[k]||appLabels[k]||k;}
-        function fieldHTML(key,value,opts={}) {
-        const label=human(key), id="f_"+key.replace(/[^a-zA-Z0-9]/g,"_");
-        if(typeof value==="boolean") return `<div class="field check-field"><input id="${id}" data-key="${esc(key)}" type="checkbox" ${value?"checked":""}><label for="${id}">${esc(label)}</label></div>`;
-        const choices=opts.choices||enums[key];
-        if(choices) return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" data-key="${esc(key)}">${choices.map(x=>`<option ${x===value?"selected":""}>${esc(x)}</option>`).join("")}${choices.includes(value)?"":`<option selected>${esc(value)}</option>`}</select></div>`;
-        const type=typeof value==="number"?"number":(key.toLowerCase().includes("password")||key.toLowerCase().includes("_pwd")?"password":"text");
-        return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" data-key="${esc(key)}" type="${type}" value="${esc(value)}" ${type==="number"?'step="1"':""}></div>`;
+        function schemaField(section,key){ return uiSchema?.[section]?.[key]; }
+        function human(section,k){
+        const sf=schemaField(section,k);
+        if(sf?.label) return sf.label;
+        return labels[k]||appLabels[k]||k;
+        }
+        function fieldHTML(section,key,value,opts={}) {
+        const sf=schemaField(section,key);
+        const label=human(section,key), id="f_"+key.replace(/[^a-zA-Z0-9]/g,"_");
+        const sfType=sf?.type;
+        if(sfType==="boolean" || (!sf && typeof value==="boolean"))
+        return `<div class="field check-field"><input id="${id}" data-key="${esc(key)}" type="checkbox" ${value?"checked":""}><label for="${id}">${esc(label)}</label></div>`;
+        const choices=opts.choices||sf?.values||enums[key];
+        if(choices) return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" data-key="${esc(key)}">${choices.map(x=>`<option ${x==value?"selected":""}>${esc(x)}</option>`).join("")}${choices.includes(value)?"":`<option selected>${esc(value)}</option>`}</select></div>`;
+        const isPassword=sfType==="password"||key.toLowerCase().includes("password")||key.toLowerCase().includes("_pwd");
+        const type=sfType==="number"?"number":(typeof value==="number"?"number":(isPassword?"password":"text"));
+        const minAttr=sf?.min!==undefined?` min="${sf.min}"`:"";
+        const maxAttr=sf?.max!==undefined?` max="${sf.max}"`:"";
+        const maxLenAttr=sf?.maxLength!==undefined?` maxlength="${sf.maxLength}"`:"";
+        return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" data-key="${esc(key)}" type="${type}" value="${esc(value)}" ${type==="number"?'step="1"':""}${minAttr}${maxAttr}${maxLenAttr}></div>`;
         }
         function renderDashboard(){
         const a=alarmConfig;
@@ -585,7 +598,7 @@
         const keys=rows.length?Object.keys(rows[0]):[];
         return `<div class="topline"><div><h2>${cfg.title}</h2><div class="sub">${cfg.desc}</div></div><div class="toolbar"><button class="small danger" onclick="deleteSelected('${page}')">Delete selected</button><button class="primary" onclick="openEditor('${page}',-1)">＋ Add ${page==="pgms"?"output":page==="keyswitches"?"keyswitch":page.slice(0,-1)}</button></div></div>
         <div class="panel"><div class="panel-head"><h3>${rows.length} records</h3><div class="toolbar"><input class="search" id="tableSearch" placeholder="Search ${cfg.title.toLowerCase()}..." oninput="filterRows()"></div></div>
-        <div class="table-wrap"><table><thead><tr><th style="width:32px"><input type="checkbox" onclick="toggleAllRows(this)"></th>${keys.map(k=>`<th>${esc(human(k))}</th>`).join("")}</tr></thead><tbody id="tableBody">
+        <div class="table-wrap"><table><thead><tr><th style="width:32px"><input type="checkbox" onclick="toggleAllRows(this)"></th>${keys.map(k=>`<th>${esc(human(page,k))}</th>`).join("")}</tr></thead><tbody id="tableBody">
         ${rows.map((r,i)=>`<tr data-search="${esc(Object.values(r).join(" ").toLowerCase())}" onclick="openEditor('${page}',${i})">
         <td onclick="event.stopPropagation()"><input type="checkbox" class="rowCheck" data-index="${i}"></td>
         ${keys.map(k=>`<td>${typeof r[k]==="boolean"?`<span class="bool ${r[k]?"yes":"no"}">${r[k]?"Yes":"No"}</span>`:esc(r[k])}</td>`).join("")}
@@ -594,17 +607,17 @@
         }
         function renderObjectForm(title,obj,kind){
         const entries=Object.entries(obj);
-        return `<div class="form-grid">${entries.map(([k,v])=>fieldHTML(k,v)).join("")}</div>`;
+        return `<div class="form-grid">${entries.map(([k,v])=>fieldHTML(kind,k,v)).join("")}</div>`;
         }
         function renderGlobal(){
         const o=alarmConfig.globalOptions||{};
         return `<div class="topline"><div><h2>Global options</h2><div class="sub">System-wide supervision, tamper, anti-mask and trouble settings.</div></div><button class="primary" onclick="openGlobalEditor()">Edit global options</button></div>
-        <div class="panel"><div class="panel-head"><h3>Current settings</h3><span class="pill">${Object.keys(o).length} parameters</span></div><div class="panel-body"><div class="form-grid">${Object.entries(o).map(([k,v])=>`<div class="field"><label>${esc(human(k))}</label><div>${typeof v==="boolean"?`<span class="bool ${v?"yes":"no"}">${v?"Enabled":"Disabled"}</span>`:esc(v)}</div></div>`).join("")}</div></div></div>`;
+        <div class="panel"><div class="panel-head"><h3>Current settings</h3><span class="pill">${Object.keys(o).length} parameters</span></div><div class="panel-body"><div class="form-grid">${Object.entries(o).map(([k,v])=>`<div class="field"><label>${esc(human("globalOptions",k))}</label><div>${typeof v==="boolean"?`<span class="bool ${v?"yes":"no"}">${v?"Enabled":"Disabled"}</span>`:esc(v)}</div></div>`).join("")}</div></div></div>`;
         }
         function renderApp(){
         return `<div class="topline"><div><h2>Application settings</h2><div class="sub">Server connectivity and application-level parameters.</div></div><button class="primary" onclick="openAppEditor()">Edit settings</button></div>
         <div class="notice">Credentials are masked while editing. In a production implementation, secrets should not be sent to the browser unless absolutely necessary.</div>
-        <div class="panel"><div class="panel-head"><h3>Current application configuration</h3><span class="pill">${Object.keys(appConfig).length} parameters</span></div><div class="panel-body"><div class="form-grid">${Object.entries(appConfig).map(([k,v])=>`<div class="field"><label>${esc(human(k))}</label><div>${(k.toLowerCase().includes("password")||k.toLowerCase().includes("_pwd"))?"•••••••••":typeof v==="boolean"?(v?"Enabled":"Disabled"):esc(v)}</div></div>`).join("")}</div></div></div>`;
+        <div class="panel"><div class="panel-head"><h3>Current application configuration</h3><span class="pill">${Object.keys(appConfig).length} parameters</div><div class="panel-body"><div class="form-grid">${Object.entries(appConfig).map(([k,v])=>`<div class="field"><label>${esc(human("appSettings",k))}</label><div>${(k.toLowerCase().includes("password")||k.toLowerCase().includes("_pwd"))?"••••••••••":typeof v==="boolean"?(v?"Enabled":"Disabled"):esc(v)}</div></div>`).join("")}</div></div></div>`;
         }
         function render(){
         document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===currentPage));
@@ -625,6 +638,10 @@
         }
         function openEditor(page,index){
         const key=collections[page].key, isNew=index<0, rows=alarmConfig[key];
+        if(isNew){
+        const maxRec=uiSchema?.limits?.maxRecords?.[key];
+        if(maxRec!==undefined && rows.length>=maxRec){ alert(`Maximum of ${maxRec} ${collections[page].title.toLowerCase()} reached.`); return; }
+        }
         let obj=isNew?newRecord(page):structuredClone(rows[index]);
         modalState={type:"row",page,index,obj};
         document.getElementById("modalTitle").textContent=(isNew?"Add ":"Edit ")+collections[page].title.slice(0,-1);
@@ -638,8 +655,8 @@
         keyswitches:{kswName:"New keyswitch",partition:0,type:"MAINTAINED",action:"REGULAR_ARM_ONLY",boardID:0,zoneID:0}};
         return structuredClone(templates[page]);
         }
-        function openGlobalEditor(){modalState={type:"global"};document.getElementById("modalTitle").textContent="Edit global options";document.getElementById("modalContent").innerHTML=renderObjectForm("",alarmConfig.globalOptions);document.getElementById("modalBackdrop").classList.add("show");}
-        function openAppEditor(){modalState={type:"app"};document.getElementById("modalTitle").textContent="Edit application settings";document.getElementById("modalContent").innerHTML=renderObjectForm("",appConfig);document.getElementById("modalBackdrop").classList.add("show");}
+        function openGlobalEditor(){modalState={type:"global"};document.getElementById("modalTitle").textContent="Edit global options";document.getElementById("modalContent").innerHTML=renderObjectForm("",alarmConfig.globalOptions,"globalOptions");document.getElementById("modalBackdrop").classList.add("show");}
+        function openAppEditor(){modalState={type:"app"};document.getElementById("modalTitle").textContent="Edit application settings";document.getElementById("modalContent").innerHTML=renderObjectForm("",appConfig,"appSettings");document.getElementById("modalBackdrop").classList.add("show");}
         function readForm(original){
         const result={...original};
         document.querySelectorAll("#modalContent [data-key]").forEach(el=>{
@@ -704,6 +721,17 @@
             }catch(err){alert("Failed to save file: "+err.message);}
         }
 
+        async function loadSchema(){
+            try{
+                const resp=await fetch("ui-schema.json");
+                if(!resp.ok) throw new Error("HTTP "+resp.status);
+                uiSchema=await resp.json();
+            }catch(err){
+                console.warn("Could not load ui-schema.json, falling back to built-in field metadata.",err);
+                uiSchema=null;
+            }
+        }
+
         document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{currentPage=b.dataset.page;render();}));
         document.getElementById("closeModal").onclick=closeModal;document.getElementById("cancelModal").onclick=closeModal;document.getElementById("saveModal").onclick=saveModal;
         document.getElementById("openAlarmBtn").onclick=openAlarmFile;
@@ -714,6 +742,7 @@
         if(!window.showOpenFilePicker){
             alert("Your browser does not support the File System Access API (needs Chrome/Edge). File open/save will not work.");
         }
+        loadSchema().then(render);
     </script>
 </body>
 </html>

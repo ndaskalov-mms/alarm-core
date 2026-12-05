@@ -1,0 +1,526 @@
+{
+  "limits": {
+    "maxRecords": {
+      "zones": 256,
+      "partitions": 8,
+      "pgms": 32,
+      "keyswitches": 32
+    },
+    "nameLen": 32,
+    "maxFollowPart": 8
+  },
+  "zones": {
+    "zName": {
+      "label": "Zone name",
+      "type": "string",
+      "maxLength": 32
+    },
+    "zType": {
+      "label": "Zone type",
+      "type": "enum",
+      "values": [
+        "DISABLED",
+        "INSTANT",
+        "ENTRY_DELAY1",
+        "ENTRY_DELAY2",
+        "FOLLOW",
+        "STAY_DELAY1",
+        "STAY_DELAY2_ANTI_MASK",
+        "H24_BUZZER",
+        "H24_BURGLAR",
+        "H24_HOLDUP",
+        "H24_GAS",
+        "H24_HEAT",
+        "H24_WATER",
+        "H24_FREEZE",
+        "H24_FIRE_DELAYED",
+        "H24_FIRE_STANDARD"
+      ]
+    },
+    "zPartn": {
+      "label": "Partition",
+      "type": "number",
+      "min": 1,
+      "max": 8
+    },
+    "zBRD": {
+      "label": "Board ID",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    },
+    "zID": {
+      "label": "Zone ID",
+      "type": "number",
+      "min": 0,
+      "max": 256
+    },
+    "zAlarmT": {
+      "label": "Alarm type",
+      "type": "enum",
+      "values": [
+        "STEADY_ALARM",
+        "SILENT_ALARM",
+        "PULSED_ALARM",
+        "REPORT_ALARM"
+      ]
+    },
+    "zShdnEn": {
+      "label": "Shutdown enabled",
+      "type": "boolean"
+    },
+    "zBypEn": {
+      "label": "Bypass enabled",
+      "type": "boolean"
+    },
+    "zStayZ": {
+      "label": "Stay zone",
+      "type": "boolean"
+    },
+    "zFrceEn": {
+      "label": "Force enabled",
+      "type": "boolean"
+    },
+    "zIntelZ": {
+      "label": "Intelligent zone",
+      "type": "boolean"
+    },
+    "zDlyTRM": {
+      "label": "Delay termination",
+      "type": "boolean"
+    },
+    "zTmprGlb": {
+      "label": "Global tamper",
+      "type": "boolean"
+    },
+    "zTmprOPT": {
+      "label": "Tamper option",
+      "type": "enum",
+      "values": [
+        "DISABLE",
+        "TROUBLE_ONLY",
+        "ALARM_WHEN_ARMED",
+        "ALARM"
+      ]
+    },
+    "zAmskGlb": {
+      "label": "Global anti-mask",
+      "type": "boolean"
+    },
+    "zAmskOpt": {
+      "label": "Anti-mask option",
+      "type": "enum",
+      "values": [
+        "DISABLE",
+        "TROUBLE_ONLY",
+        "ALARM_WHEN_ARMED",
+        "ALARM"
+      ]
+    }
+  },
+  "partitions": {
+    "pName": {
+      "label": "Partition name",
+      "type": "string",
+      "maxLength": 32
+    },
+    "pIdx": {
+      "label": "Partition index",
+      "type": "number",
+      "min": 1,
+      "max": 8
+    },
+    "pValid": {
+      "label": "Valid",
+      "type": "boolean"
+    },
+    "pFrceOnRegArm": {
+      "label": "Force on regular arm",
+      "type": "boolean"
+    },
+    "pFrceOnStayArm": {
+      "label": "Force on stay arm",
+      "type": "boolean"
+    },
+    "pED2znFollow": {
+      "label": "Entry delay 2 zone follow",
+      "type": "boolean"
+    },
+    "pAlrmOutEn": {
+      "label": "Alarm output enabled",
+      "type": "boolean"
+    },
+    "pAlrmTime": {
+      "label": "Alarm time (s)",
+      "type": "number",
+      "min": 1,
+      "max": 255
+    },
+    "pNoCutOnFire": {
+      "label": "Do not cut on fire",
+      "type": "boolean"
+    },
+    "pAlrmRecTime": {
+      "label": "Alarm recovery time (s)",
+      "type": "number",
+      "min": 1,
+      "max": 255
+    },
+    "pED1Intvl": {
+      "label": "Entry delay 1 interval (s)",
+      "type": "number",
+      "min": 1,
+      "max": 255
+    },
+    "pED2Intvl": {
+      "label": "Entry delay 2 interval (s)",
+      "type": "number",
+      "min": 1,
+      "max": 255
+    },
+    "pExitDly": {
+      "label": "Exit delay (s)",
+      "type": "number",
+      "min": 1,
+      "max": 255
+    },
+    "pFollow1": {
+      "label": "Follow zone 1",
+      "type": "number",
+      "min": 0,
+      "max": 8
+    },
+    "pFollow2": {
+      "label": "Follow zone 2",
+      "type": "number",
+      "min": 0,
+      "max": 8
+    },
+    "pFollow3": {
+      "label": "Follow zone 3",
+      "type": "number",
+      "min": 0,
+      "max": 8
+    },
+    "pFollow4": {
+      "label": "Follow zone 4",
+      "type": "number",
+      "min": 0,
+      "max": 8
+    },
+    "pFollow5": {
+      "label": "Follow zone 5",
+      "type": "number",
+      "min": 0,
+      "max": 8
+    },
+    "pFollow6": {
+      "label": "Follow zone 6",
+      "type": "number",
+      "min": 0,
+      "max": 8
+    },
+    "pFollow7": {
+      "label": "Follow zone 7",
+      "type": "number",
+      "min": 0,
+      "max": 8
+    },
+    "pFollow8": {
+      "label": "Follow zone 8",
+      "type": "number",
+      "min": 0,
+      "max": 8
+    }
+  },
+  "pgms": {
+    "pgmName": {
+      "label": "Output name",
+      "type": "string",
+      "maxLength": 32
+    },
+    "pgmBrd": {
+      "label": "Board ID",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    },
+    "pgmID": {
+      "label": "Output ID",
+      "type": "number",
+      "min": 0,
+      "max": 32
+    },
+    "pgmPulseLen": {
+      "label": "Pulse length (s)",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    },
+    "pgmValid": {
+      "label": "Valid",
+      "type": "boolean"
+    }
+  },
+  "globalOptions": {
+    "MaxSlaves": {
+      "label": "Max slave boards",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    },
+    "RestrSprvsL": {
+      "label": "Restrict on supervision loss",
+      "type": "boolean"
+    },
+    "RestrTamper": {
+      "label": "Restrict on tamper",
+      "type": "boolean"
+    },
+    "RestrACfail": {
+      "label": "Restrict on AC fail",
+      "type": "boolean"
+    },
+    "RestrBatFail": {
+      "label": "Restrict on battery fail",
+      "type": "boolean"
+    },
+    "RestrOnBell": {
+      "label": "Restrict on bell fail",
+      "type": "boolean"
+    },
+    "RestrOnBrdFail": {
+      "label": "Restrict on board fail",
+      "type": "boolean"
+    },
+    "RestrOnAmask": {
+      "label": "Restrict on anti-mask",
+      "type": "boolean"
+    },
+    "TroubleLatch": {
+      "label": "Trouble latch",
+      "type": "boolean"
+    },
+    "TamperBpsOpt": {
+      "label": "Tamper bypass option",
+      "type": "boolean"
+    },
+    "TamperOpts": {
+      "label": "Tamper option",
+      "type": "enum",
+      "values": [
+        "DISABLE",
+        "TROUBLE_ONLY",
+        "ALARM_WHEN_ARMED",
+        "ALARM"
+      ]
+    },
+    "AntiMaskOpt": {
+      "label": "Anti-mask option",
+      "type": "enum",
+      "values": [
+        "DISABLE",
+        "TROUBLE_ONLY",
+        "ALARM_WHEN_ARMED",
+        "ALARM"
+      ]
+    },
+    "RfSprvsOpt": {
+      "label": "RF supervision option",
+      "type": "enum",
+      "values": [
+        "DISABLE",
+        "TROUBLE_ONLY",
+        "ALARM_WHEN_ARMED",
+        "ALARM"
+      ]
+    },
+    "SprvsLoss": {
+      "label": "Supervision loss count",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    },
+    "ACfail": {
+      "label": "AC fail count",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    },
+    "BatFail": {
+      "label": "Battery fail count",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    },
+    "BellFail": {
+      "label": "Bell fail count",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    },
+    "BrdFail": {
+      "label": "Board fail count",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    }
+  },
+  "keyswitches": {
+    "kswName": {
+      "label": "Keyswitch name",
+      "type": "string",
+      "maxLength": 32
+    },
+    "partition": {
+      "label": "Partition",
+      "type": "number",
+      "min": 0,
+      "max": 8
+    },
+    "type": {
+      "label": "Type",
+      "type": "enum",
+      "values": [
+        "MAINTAINED",
+        "MOMENTARY"
+      ]
+    },
+    "action": {
+      "label": "Action",
+      "type": "enum",
+      "values": [
+        "DISARM_ONLY",
+        "STAY_INSTANT_DISARM_ONLY",
+        "ARM_ONLY",
+        "REGULAR_ARM_ONLY",
+        "STAY_ARM_ONLY",
+        "FORCE_ARM_ONLY",
+        "INSTANT_ARM_ONLY"
+      ]
+    },
+    "boardID": {
+      "label": "Board ID",
+      "type": "number",
+      "min": 0,
+      "max": 255
+    },
+    "zoneID": {
+      "label": "Zone ID",
+      "type": "number",
+      "min": 0,
+      "max": 256
+    }
+  },
+  "appSettings": {
+    "mqttServer": {
+      "label": "MQTT server",
+      "type": "string",
+      "maxLength": 64
+    },
+    "mqttPort": {
+      "label": "MQTT port",
+      "type": "number",
+      "min": 1,
+      "max": 65535
+    },
+    "mqttUser": {
+      "label": "MQTT username",
+      "type": "string",
+      "maxLength": 32
+    },
+    "mqttPassword": {
+      "label": "MQTT password",
+      "type": "password",
+      "maxLength": 32
+    },
+    "mqttClientId": {
+      "label": "MQTT client ID",
+      "type": "string",
+      "maxLength": 32
+    },
+    "WLAN_ssid": {
+      "label": "Wi-Fi SSID",
+      "type": "string",
+      "maxLength": 32
+    },
+    "WLAN_pwd": {
+      "label": "Wi-Fi password",
+      "type": "password",
+      "maxLength": 64
+    },
+    "masterDataPrefix": {
+      "label": "Master data prefix",
+      "type": "string",
+      "maxLength": 64
+    },
+    "jsonConfigFname": {
+      "label": "Alarm JSON filename",
+      "type": "string",
+      "maxLength": 64
+    },
+    "logLevel": {
+      "label": "Log level",
+      "type": "number",
+      "min": 0,
+      "max": 5
+    },
+    "mqttReconnectIntervalMs": {
+      "label": "MQTT reconnect interval (ms)",
+      "type": "number",
+      "min": 0,
+      "max": 4294967295
+    },
+    "wifiRetryIntervalMs": {
+      "label": "Wi-Fi retry interval (ms)",
+      "type": "number",
+      "min": 0,
+      "max": 4294967295
+    },
+    "mqttKeepAliveInterval": {
+      "label": "MQTT keep-alive interval (s)",
+      "type": "number",
+      "min": 0,
+      "max": 65535
+    },
+    "mqttBufferSize": {
+      "label": "MQTT buffer size",
+      "type": "number",
+      "min": 0,
+      "max": 65535
+    },
+    "mqttQos": {
+      "label": "MQTT QoS",
+      "type": "enum",
+      "values": [
+        0,
+        1,
+        2
+      ]
+    },
+    "csvConfigFname": {
+      "label": "CSV configuration filename",
+      "type": "string",
+      "maxLength": 64
+    },
+    "jsonMqttTestVectorsFname": {
+      "label": "MQTT test vectors filename",
+      "type": "string",
+      "maxLength": 64
+    },
+    "mqttTopicPrefix": {
+      "label": "MQTT topic prefix",
+      "type": "string",
+      "maxLength": 32
+    },
+    "mqttUseTLS": {
+      "label": "Use MQTT TLS",
+      "type": "boolean"
+    },
+    "mqttCaCertPath": {
+      "label": "CA certificate path",
+      "type": "string",
+      "maxLength": 64
+    }
+  }
+}

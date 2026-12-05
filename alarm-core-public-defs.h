@@ -317,3 +317,29 @@ enum  ARM_METHODS_t {
 //	PRT_RESERVED_CMD = 0xFF, // used to determine if new command was received
 //};
 ////
+
+// ------------   APP CONFIG (alarm-app-config.json) ------------------
+// JSON tags for alarm-app-config.json (top-level, flat object)
+#define JSON_TAG_MQTT_SERVER          "mqttServer"
+#define JSON_TAG_MQTT_PORT            "mqttPort"
+#define JSON_TAG_MQTT_USER            "mqttUser"
+#define JSON_TAG_MQTT_PASSWORD        "mqttPassword"
+#define JSON_TAG_MQTT_CLIENT_ID       "mqttClientId"
+#define JSON_TAG_WLAN_SSID            "WLAN_ssid"
+#define JSON_TAG_WLAN_PWD             "WLAN_pwd"
+#define JSON_TAG_MASTER_DATA_PREFIX   "masterDataPrefix"
+#define JSON_TAG_JSON_CONFIG_FNAME    "jsonConfigFname"
+
+#define JSON_TAG_LOG_LEVEL               "logLevel"
+#define JSON_TAG_MQTT_RECONNECT_MS       "mqttReconnectIntervalMs"
+#define JSON_TAG_WIFI_RETRY_MS           "wifiRetryIntervalMs"
+#define JSON_TAG_MQTT_KEEPALIVE          "mqttKeepAliveInterval"
+#define JSON_TAG_MQTT_BUFFER_SIZE        "mqttBufferSize"
+#define JSON_TAG_MQTT_QOS                "mqttQos"
+#define JSON_TAG_CSV_CONFIG_FNAME        "csvConfigFname"
+#define JSON_TAG_MQTT_TEST_VECTORS_FNAME "jsonMqttTestVectorsFname"
+
+// Second level (topic prefix + TLS) - see design notes, not yet fully wired in
+#define JSON_TAG_MQTT_TOPIC_PREFIX  "mqttTopicPrefix"
+#define JSON_TAG_MQTT_USE_TLS       "mqttUseTLS"
+#define JSON_TAG_MQTT_CA_CERT_PATH  "mqttCaCertPath"
