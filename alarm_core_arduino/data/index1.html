@@ -571,6 +571,11 @@
         const sfType=sf?.type;
         if(sfType==="boolean" || (!sf && typeof value==="boolean"))
         return `<div class="field check-field"><input id="${id}" data-key="${esc(key)}" type="checkbox" ${value?"checked":""}><label for="${id}">${esc(label)}</label></div>`;
+        if(key==="zPartn"||key==="partition"||/^pFollow\d+$/.test(key)){
+        const parts=alarmConfig?.partitions||[];
+        const allowNone=/^pFollow\d+$/.test(key);
+        return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" data-key="${esc(key)}">${allowNone?`<option value="0" ${Number(value)===0?"selected":""}>None</option>`:""}${parts.map(p=>`<option value="${esc(p.pIdx)}" ${Number(p.pIdx)===Number(value)?"selected":""}>${esc(p.pName)} (#${esc(p.pIdx)})</option>`).join("")}${(Number(value)===0&&allowNone)||parts.some(p=>Number(p.pIdx)===Number(value))?"":`<option value="${esc(value)}" selected>Unknown partition (#${esc(value)})</option>`}</select></div>`;
+        }
         const choices=opts.choices||sf?.values||enums[key];
         if(choices) return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" data-key="${esc(key)}">${choices.map(x=>`<option ${x==value?"selected":""}>${esc(x)}</option>`).join("")}${choices.includes(value)?"":`<option selected>${esc(value)}</option>`}</select></div>`;
         const isPassword=sfType==="password"||key.toLowerCase().includes("password")||key.toLowerCase().includes("_pwd");
@@ -661,13 +666,44 @@
         const result={...original};
         document.querySelectorAll("#modalContent [data-key]").forEach(el=>{
         const k=el.dataset.key;let val=el.type==="checkbox"?el.checked:el.value;
-        if(el.type==="number")val=Number(val);
+        if(el.type==="number"||k==="zPartn"||k==="partition"||/^pFollow\d+$/.test(k))val=Number(val);
         result[k]=val;
         });return result;
+        }
+        function validateForm(section){
+        const errors=[];
+        document.querySelectorAll("#modalContent [data-key]").forEach(el=>{
+        const k=el.dataset.key, sf=schemaField(section,k), label=human(section,k);
+        if(k==="zPartn"||k==="partition"){
+        const parts=alarmConfig?.partitions||[];
+        if(!parts.some(p=>Number(p.pIdx)===Number(el.value))){ errors.push(`${label}: no such partition.`); }
+        return;
+        }
+        if(/^pFollow\d+$/.test(k)){
+        const parts=alarmConfig?.partitions||[];
+        if(Number(el.value)!==0 && !parts.some(p=>Number(p.pIdx)===Number(el.value))){ errors.push(`${label}: no such partition.`); }
+        return;
+        }
+        if(!sf) return;
+        if(el.type==="number"){
+        const num=Number(el.value);
+        if(el.value===""||Number.isNaN(num)){ errors.push(`${label}: value is required.`); return; }
+        if(sf.min!==undefined && num<sf.min){ errors.push(`${label}: must be \u2265 ${sf.min}.`); return; }
+        if(sf.max!==undefined && num>sf.max){ errors.push(`${label}: must be \u2264 ${sf.max}.`); return; }
+        }else if(el.tagName==="SELECT"){
+        if(sf.values && !sf.values.some(v=>String(v)===el.value)){ errors.push(`${label}: invalid value.`); }
+        }else if(el.type==="text"||el.type==="password"){
+        if(sf.maxLength!==undefined && el.value.length>sf.maxLength){ errors.push(`${label}: exceeds max length of ${sf.maxLength}.`); }
+        }
+        });
+        return errors;
         }
         function closeModal(){document.getElementById("modalBackdrop").classList.remove("show");modalState=null;}
         function saveModal(){
         if(!modalState)return;
+        const section=modalState.type==="row"?modalState.page:(modalState.type==="global"?"globalOptions":"appSettings");
+        const errors=validateForm(section);
+        if(errors.length){ alert("Please fix the following:\n\n"+errors.join("\n")); return; }
         if(modalState.type==="row"){
         const key=collections[modalState.page].key, updated=readForm(modalState.obj);
         if(modalState.index<0)alarmConfig[key].push(updated);else alarmConfig[key][modalState.index]=updated;
