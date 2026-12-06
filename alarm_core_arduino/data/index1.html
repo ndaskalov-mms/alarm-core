@@ -609,7 +609,8 @@
         const maxAttr=sf?.max!==undefined?` max="${sf.max}"`:"";
         const maxLenAttr=sf?.maxLength!==undefined?` maxlength="${sf.maxLength}"`:"";
         const clampAttr=(type==="number"&&(sf?.min!==undefined||sf?.max!==undefined))?` oninput="this.value=this.value===''?'':Math.max(${sf?.min??'-Infinity'},Math.min(${sf?.max??'Infinity'},Number(this.value)))"`:"";
-        return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" data-key="${esc(key)}" type="${type}" value="${esc(value)}" ${type==="number"?'step="1"':""}${minAttr}${maxAttr}${maxLenAttr}${clampAttr}></div>`;
+        const readonlyAttr=sf?.readonly?` disabled title="Read-only / informational"`:"";
+        return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" data-key="${esc(key)}" type="${type}" value="${esc(value)}" ${type==="number"?'step="1"':""}${minAttr}${maxAttr}${maxLenAttr}${clampAttr}${readonlyAttr}></div>`;
         }
         function renderDashboard(){
         const a=alarmConfig;
@@ -698,6 +699,7 @@
         function readForm(original){
         const result={...original};
         document.querySelectorAll("#modalContent [data-key]").forEach(el=>{
+        if(el.disabled) return;
         const k=el.dataset.key;let val=el.type==="checkbox"?el.checked:el.value;
         if(el.type==="number"||k==="zPartn"||k==="partition"||/^pFollow\d+$/.test(k))val=Number(val);
         result[k]=val;
@@ -706,6 +708,7 @@
         function validateForm(section){
         const errors=[];
         document.querySelectorAll("#modalContent [data-key]").forEach(el=>{
+        if(el.disabled) return;
         const k=el.dataset.key, sf=schemaField(section,k), label=human(section,k);
         if(k==="zPartn"||k==="partition"){
         const parts=alarmConfig?.partitions||[];

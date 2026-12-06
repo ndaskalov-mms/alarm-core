@@ -1,0 +1,1 @@
+pwsh -File C:\source\repos\alarm-new\alarm-core\generate-web-content\gen-ui-schema.ps1

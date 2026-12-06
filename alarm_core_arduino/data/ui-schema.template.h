@@ -35,7 +35,7 @@
         ] },
         ZN_PRT_KEY_STR : { "label": "Partition", "type" : "number", "min" : 1, "max" : MAX_PARTITION },
         ZN_BRD_ID_KEY_STR : { "label": "Board ID", "type" : "number", "min" : 0, "max" : 255 },
-        ZN_ID_KEY_STR : { "label": "Zone ID", "type" : "number", "min" : 0, "max" : MAX_ALARM_ZONES },
+        ZN_ID_KEY_STR : { "label": "Zone ID", "type" : "number", "min" : 0, "max" : MAX_ALARM_ZONES, "readonly" : true  },
         ZN_ALARM_KEY_STR : { "label": "Alarm type", "type" : "enum", "values" : [
             STEADY_ALARM_VAL_STR, SILENT_ALARM_VAL_STR, PULSED_ALARM_VAL_STR, REPORT_ALARM_VAL_STR
         ] },
@@ -59,7 +59,7 @@
 
         "partitions": {
     PT_NAME_KEY_STR: { "label": "Partition name", "type" : "string", "maxLength" : NAME_LEN },
-        PT_IDX_KEY_STR : { "label": "Partition index", "type" : "number", "min" : 1, "max" : MAX_PARTITION },
+        PT_IDX_KEY_STR : { "label": "Partition index", "type" : "number", "min" : 1, "max" : MAX_PARTITION, "readonly" : true },
         PT_VALID_KEY_STR : { "label": "Valid", "type" : "boolean" },
         PT_FORCE_ON_REG_ARM_KEY_STR : { "label": "Force on regular arm", "type" : "boolean" },
         PT_FORCE_ON_STAY_ARM_KEY_STR : { "label": "Force on stay arm", "type" : "boolean" },
@@ -112,11 +112,11 @@
             LINE_ERR_OPT_DISABLED_VAL_STR, LINE_ERR_OPT_TROUBLE_ONLY_VAL_STR,
             LINE_ERR_OPT_ALARM_WHEN_ARMED_VAL_STR, LINE_ERR_OPT_ALARM_ONLY_VAL_STR
         ] },
-        "SprvsLoss" : { "label": "Supervision loss count", "type" : "number", "min" : 0, "max" : 255 },
-        "ACfail" : { "label": "AC fail count", "type" : "number", "min" : 0, "max" : 255 },
-        "BatFail" : { "label": "Battery fail count", "type" : "number", "min" : 0, "max" : 255 },
-        "BellFail" : { "label": "Bell fail count", "type" : "number", "min" : 0, "max" : 255 },
-        "BrdFail" : { "label": "Board fail count", "type" : "number", "min" : 0, "max" : 255 }
+        "SprvsLoss" : { "label": "Supervision loss count", "type" : "number", "min" : 0, "max" : 255, "readonly" : true },
+        "ACfail" : { "label": "AC fail count", "type" : "number", "min" : 0, "max" : 255, "readonly" : true },
+        "BatFail" : { "label": "Battery fail count", "type" : "number", "min" : 0, "max" : 255, "readonly" : true },
+        "BellFail" : { "label": "Bell fail count", "type" : "number", "min" : 0, "max" : 255, "readonly" : true },
+        "BrdFail" : { "label": "Board fail count", "type" : "number", "min" : 0, "max" : 255, "readonly" : true }
     },
 
         // NOTE: no firmware #defines exist yet for keyswitch JSON keys/values.
@@ -130,7 +130,7 @@
                 "STAY_ARM_ONLY", "FORCE_ARM_ONLY", "INSTANT_ARM_ONLY"
             ] },
             "boardID" : { "label": "Board ID", "type" : "number", "min" : 0, "max" : 255 },
-            "zoneID" : { "label": "Zone ID", "type" : "number", "min" : 0, "max" : MAX_ALARM_ZONES }
+            "zoneID" : { "label": "Zone ID", "type" : "number", "min" : 0, "max" : MAX_ALARM_ZONES, "readonly" : true }
     },
 
         // appSettings field keys come from alarm-core-public-defs.h JSON_TAG_* defines
