@@ -139,7 +139,6 @@
       "zAmskOpt": "TROUBLE_ONLY"
     }
   ],
-
   "globalOptions": {
     "MaxSlaves": 2,
     "RestrSprvsL": true,

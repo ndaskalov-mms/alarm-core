@@ -95,6 +95,31 @@
                 color: white
             }
 
+        .primary.dirty {
+            background: #c2410c;
+            border-color: #c2410c;
+            color: white;
+            animation: pulseDirty 1.6s ease-in-out infinite
+        }
+
+            .primary.dirty:hover {
+                background: #9a3412;
+                color: white
+            }
+
+        @keyframes pulseDirty {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(194,65,12,.45) }
+            50% { box-shadow: 0 0 0 6px rgba(194,65,12,0) }
+        }
+
+        button.primary:disabled {
+            background: #c7d2e6;
+            border-color: #c7d2e6;
+            color: #8491ab;
+            cursor: not-allowed;
+            animation: none
+        }
+
         .danger {
             color: var(--danger);
             border-color: #f1c5c2
@@ -496,8 +521,8 @@
         <div class="header-actions">
             <button id="openAlarmBtn">Open alarm-config.json</button>
             <button id="openAppBtn">Open alarm-app-config.json</button>
-            <button id="saveAlarmBtn" class="primary" disabled>Save alarm-config.json</button>
-            <button id="saveAppBtn" class="primary" disabled>Save alarm-app-config.json</button>
+            <button id="saveAlarmBtn" class="primary">Save alarm-config.json</button>
+            <button id="saveAppBtn" class="primary">Save alarm-app-config.json</button>
             <span id="fileStatus" class="muted" style="align-self:center;font-size:12px"></span>
         </div>
     </header>
@@ -583,7 +608,8 @@
         const minAttr=sf?.min!==undefined?` min="${sf.min}"`:"";
         const maxAttr=sf?.max!==undefined?` max="${sf.max}"`:"";
         const maxLenAttr=sf?.maxLength!==undefined?` maxlength="${sf.maxLength}"`:"";
-        return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" data-key="${esc(key)}" type="${type}" value="${esc(value)}" ${type==="number"?'step="1"':""}${minAttr}${maxAttr}${maxLenAttr}></div>`;
+        const clampAttr=(type==="number"&&(sf?.min!==undefined||sf?.max!==undefined))?` oninput="this.value=this.value===''?'':Math.max(${sf?.min??'-Infinity'},Math.min(${sf?.max??'Infinity'},Number(this.value)))"`:"";
+        return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" data-key="${esc(key)}" type="${type}" value="${esc(value)}" ${type==="number"?'step="1"':""}${minAttr}${maxAttr}${maxLenAttr}${clampAttr}></div>`;
         }
         function renderDashboard(){
         const a=alarmConfig;
@@ -624,12 +650,18 @@
         <div class="notice">Credentials are masked while editing. In a production implementation, secrets should not be sent to the browser unless absolutely necessary.</div>
         <div class="panel"><div class="panel-head"><h3>Current application configuration</h3><span class="pill">${Object.keys(appConfig).length} parameters</div><div class="panel-body"><div class="form-grid">${Object.entries(appConfig).map(([k,v])=>`<div class="field"><label>${esc(human("appSettings",k))}</label><div>${(k.toLowerCase().includes("password")||k.toLowerCase().includes("_pwd"))?"••••••••••":typeof v==="boolean"?(v?"Enabled":"Disabled"):esc(v)}</div></div>`).join("")}</div></div></div>`;
         }
+        function updateSaveButtonsUI(){
+        const alarmBtn=document.getElementById("saveAlarmBtn"), appBtn=document.getElementById("saveAppBtn");
+        alarmBtn.classList.toggle("dirty", alarmDirty);
+        appBtn.classList.toggle("dirty", appDirty);
+        }
         function render(){
         document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===currentPage));
         const main=document.getElementById("main");
         if(currentPage!=="appSettings" && !alarmConfig){ main.innerHTML=`<div class="notice">Open alarm-config.json using the button above to begin editing.</div>`; return; }
         if(currentPage==="appSettings" && !appConfig){ main.innerHTML=`<div class="notice">Open alarm-app-config.json using the button above to begin editing.</div>`; return; }
         main.innerHTML=currentPage==="dashboard"?renderDashboard():collections[currentPage]?renderCollection(currentPage):currentPage==="globalOptions"?renderGlobal():renderApp();
+        updateSaveButtonsUI();
         }
         function filterRows(){const q=(document.getElementById("tableSearch")?.value||"").toLowerCase();document.querySelectorAll("#tableBody tr").forEach(tr=>tr.style.display=tr.dataset.search.includes(q)?"":"none");}
         function toggleAllRows(cb){document.querySelectorAll(".rowCheck").forEach(c=>c.checked=cb.checked);}
@@ -639,6 +671,7 @@
         if(!indices.length){alert("No rows selected.");return;}
         if(!confirm(`Delete ${indices.length} record(s)?`))return;
         indices.sort((a,b)=>b-a).forEach(i=>alarmConfig[key].splice(i,1));
+        alarmDirty=true;
         render();
         }
         function openEditor(page,index){
@@ -707,8 +740,14 @@
         if(modalState.type==="row"){
         const key=collections[modalState.page].key, updated=readForm(modalState.obj);
         if(modalState.index<0)alarmConfig[key].push(updated);else alarmConfig[key][modalState.index]=updated;
-        }else if(modalState.type==="global")alarmConfig.globalOptions=readForm(alarmConfig.globalOptions);
-        else appConfig=readForm(appConfig);
+        alarmDirty=true;
+        }else if(modalState.type==="global"){
+        alarmConfig.globalOptions=readForm(alarmConfig.globalOptions);
+        alarmDirty=true;
+        }else{
+        appConfig=readForm(appConfig);
+        appDirty=true;
+        }
         closeModal();render();
         }
         function exportAlarm(){download("alarm-config.json",alarmConfig);}
@@ -720,6 +759,7 @@
                 [alarmFileHandle]=await window.showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}]});
                 const file=await alarmFileHandle.getFile();
                 alarmConfig=JSON.parse(await file.text());
+                alarmDirty=false;
                 document.getElementById("saveAlarmBtn").disabled=false;
                 setStatus("Loaded "+file.name);
                 render();
@@ -731,6 +771,7 @@
                 [appFileHandle]=await window.showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}]});
                 const file=await appFileHandle.getFile();
                 appConfig=JSON.parse(await file.text());
+                appDirty=false;
                 document.getElementById("saveAppBtn").disabled=false;
                 setStatus("Loaded "+file.name);
                 render();
@@ -738,23 +779,31 @@
         }
 
         async function saveAlarmFile(){
-            if(!alarmFileHandle){alert("Open alarm-config.json first.");return;}
             try{
+                if(!alarmFileHandle){
+                    alarmFileHandle=await window.showSaveFilePicker({suggestedName:"alarm-config.json",types:[{description:"JSON",accept:{"application/json":[".json"]}}]});
+                }
                 const writable=await alarmFileHandle.createWritable();
                 await writable.write(JSON.stringify(alarmConfig,null,2));
                 await writable.close();
+                alarmDirty=false;
+                updateSaveButtonsUI();
                 setStatus("Saved alarm-config.json at "+new Date().toLocaleTimeString());
-            }catch(err){alert("Failed to save file: "+err.message);}
+            }catch(err){ if(err.name!=="AbortError") alert("Failed to save file: "+err.message); }
         }
 
         async function saveAppFile(){
-            if(!appFileHandle){alert("Open alarm-app-config.json first.");return;}
             try{
+                if(!appFileHandle){
+                    appFileHandle=await window.showSaveFilePicker({suggestedName:"alarm-app-config.json",types:[{description:"JSON",accept:{"application/json":[".json"]}}]});
+                }
                 const writable=await appFileHandle.createWritable();
                 await writable.write(JSON.stringify(appConfig,null,2));
                 await writable.close();
+                appDirty=false;
+                updateSaveButtonsUI();
                 setStatus("Saved alarm-app-config.json at "+new Date().toLocaleTimeString());
-            }catch(err){alert("Failed to save file: "+err.message);}
+            }catch(err){ if(err.name!=="AbortError") alert("Failed to save file: "+err.message); }
         }
 
         async function loadSchema(){
@@ -768,6 +817,24 @@
             }
         }
 
+        async function autoLoadConfigs(){
+            try{
+                const resp=await fetch("alarm-config.json");
+                if(resp.ok){
+                    alarmConfig=await resp.json();
+                    alarmDirty=false;
+                    setStatus("Auto-loaded alarm-config.json (read-only until you click Open to enable Save)");
+                }
+            }catch(err){ console.warn("Could not auto-load alarm-config.json.",err); }
+            try{
+                const resp=await fetch("alarm-app-config.json");
+                if(resp.ok){
+                    appConfig=await resp.json();
+                    appDirty=false;
+                }
+            }catch(err){ console.warn("Could not auto-load alarm-app-config.json.",err); }
+        }
+
         document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{currentPage=b.dataset.page;render();}));
         document.getElementById("closeModal").onclick=closeModal;document.getElementById("cancelModal").onclick=closeModal;document.getElementById("saveModal").onclick=saveModal;
         document.getElementById("openAlarmBtn").onclick=openAlarmFile;
@@ -778,7 +845,7 @@
         if(!window.showOpenFilePicker){
             alert("Your browser does not support the File System Access API (needs Chrome/Edge). File open/save will not work.");
         }
-        loadSchema().then(render);
+        Promise.all([loadSchema(), autoLoadConfigs()]).then(render);
     </script>
 </body>
 </html>
