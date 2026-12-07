@@ -76,3 +76,5 @@ ipch/
 # Visual Studio code coverage results
 *.coverage
 *.coveragexml
+/alarm_core_arduino/data - Copy
+/alarm_core_arduino/data-Codex
