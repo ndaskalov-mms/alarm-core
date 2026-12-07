@@ -41,6 +41,7 @@
     <None Include="alarm_core_arduino\data\ui-schema.json">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="How-to-modify-Web-content.md" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\alarm-core-class.h">

@@ -52,8 +52,8 @@ inline void debugPrinter(const char* message, size_t length) {
 //
 //// Second level (topic prefix + TLS) - see design notes, not yet fully wired in
 //#define JSON_TAG_MQTT_TOPIC_PREFIX  "mqttTopicPrefix"
-//#define JSON_TAG_MQTT_USE_TLS       "mqttUseTLS"
-//#define JSON_TAG_MQTT_CA_CERT_PATH  "mqttCaCertPath"
+//.#define JSON_TAG_MQTT_USE_TLS       "mqttUseTLS"
+//.#define JSON_TAG_MQTT_CA_CERT_PATH  "mqttCaCertPath"
 
 struct AppConfig {
     char mqttServer[64]            = { 0 };
@@ -78,6 +78,12 @@ struct AppConfig {
     char mqttTopicPrefix[32] = "/alarm";   // default matches current hardcoded MQTT_TOPIC_PREFIX
     bool mqttUseTLS          = false;
     char mqttCaCertPath[64]  = { 0 };
+
+    char mqttLwtTopic[64]       = { 0 };      // e.g. "/alarm/device1/status"
+    char mqttOnlinePayload[16]  = "online";
+    char mqttOfflinePayload[16] = "offline";
+    int  mqttLwtQos             = 1;          // 0..2
+    bool mqttLwtRetain          = true;
 
     bool loaded = false;
 };
@@ -152,6 +158,12 @@ inline bool loadAppConfig() {
     getOptBool(&jctx, JSON_TAG_MQTT_USE_TLS, &g_appConfig.mqttUseTLS);
     getOptString(&jctx, JSON_TAG_MQTT_CA_CERT_PATH, g_appConfig.mqttCaCertPath, sizeof(g_appConfig.mqttCaCertPath));
 
+    getOptString(&jctx, JSON_TAG_MQTT_LWT_TOPIC, g_appConfig.mqttLwtTopic, sizeof(g_appConfig.mqttLwtTopic));
+    getOptString(&jctx, JSON_TAG_MQTT_ONLINE_PAYLOAD, g_appConfig.mqttOnlinePayload, sizeof(g_appConfig.mqttOnlinePayload));
+    getOptString(&jctx, JSON_TAG_MQTT_OFFLINE_PAYLOAD, g_appConfig.mqttOfflinePayload, sizeof(g_appConfig.mqttOfflinePayload));
+    getOptInt(&jctx, JSON_TAG_MQTT_LWT_QOS, &g_appConfig.mqttLwtQos);
+    getOptBool(&jctx, JSON_TAG_MQTT_LWT_RETAIN, &g_appConfig.mqttLwtRetain);
+
     json_parse_end(&jctx);
 
     g_appConfig.loaded = true;
@@ -208,8 +220,18 @@ int alarm_setup() {
     }
     // MQTT
 
-    MQTT_INIT(g_mqttCtx, myMqttProcessor, g_appConfig.mqttServer, g_appConfig.mqttClientId, g_appConfig.mqttUser, g_appConfig.mqttPassword);
-    //my_alarm.setPublisher(mqttPublishWrapper, &g_mqttCtx);
+    MQTT_INIT(
+        g_mqttCtx, myMqttProcessor,
+        g_appConfig.mqttServer,
+        g_appConfig.mqttClientId,
+        g_appConfig.mqttUser,
+        g_appConfig.mqttPassword,
+        g_appConfig.mqttLwtTopic,
+        g_appConfig.mqttOnlinePayload,
+        g_appConfig.mqttOfflinePayload,
+        g_appConfig.mqttLwtQos,
+        g_appConfig.mqttLwtRetain
+    );
 
     return 0;
 }

@@ -581,7 +581,7 @@
         TamperOpts:["DISABLE","TROUBLE_ONLY","ALARM_WHEN_ARMED","ALARM"],AntiMaskOpt:["DISABLE","TROUBLE_ONLY","ALARM_WHEN_ARMED","ALARM"],RfSprvsOpt:["DISABLE","TROUBLE_ONLY","ALARM_WHEN_ARMED","ALARM"],
         type:["MAINTAINED","MOMENTARY"],action:["DISARM_ONLY","STAY_INSTANT_DISARM_ONLY","ARM_ONLY","REGULAR_ARM_ONLY","STAY_ARM_ONLY","FORCE_ARM_ONLY","INSTANT_ARM_ONLY"]
 };
-        const appLabels = {mqttServer:"MQTT server",mqttPort:"MQTT username",mqttPassword:"MQTT password",mqttClientId:"MQTT client ID",WLAN_ssid:"Wi-Fi SSID",WLAN_pwd:"Wi-Fi password",masterDataPrefix:"Master data prefix",jsonConfigFname:"Alarm JSON filename",logLevel:"Log level",mqttReconnectIntervalMs:"MQTT reconnect interval (ms)",wifiRetryIntervalMs:"Wi-Fi retry interval (ms)",mqttKeepAliveInterval:"MQTT keep-alive interval (s)",mqttBufferSize:"MQTT buffer size",mqttQos:"MQTT QoS",csvConfigFname:"CSV configuration filename",jsonMqttTestVectorsFname:"MQTT test vectors filename",mqttTopicPrefix:"MQTT topic prefix",mqttUseTLS:"Use MQTT TLS",mqttCaCertPath:"CA certificate path"};
+        const appLabels = {mqttServer:"MQTT server",mqttPort:"MQTT port",mqttUser:"MQTT username",mqttPassword:"MQTT password",mqttClientId:"MQTT client ID",WLAN_ssid:"Wi-Fi SSID",WLAN_pwd:"Wi-Fi password",masterDataPrefix:"Master data prefix",jsonConfigFname:"Alarm JSON filename",logLevel:"Log level",mqttReconnectIntervalMs:"MQTT reconnect interval (ms)",wifiRetryIntervalMs:"Wi-Fi retry interval (ms)",mqttKeepAliveInterval:"MQTT keep-alive interval (s)",mqttBufferSize:"MQTT buffer size",mqttQos:"MQTT QoS",csvConfigFname:"CSV configuration filename",jsonMqttTestVectorsFname:"MQTT test vectors filename",mqttTopicPrefix:"MQTT topic prefix",mqttUseTLS:"Use MQTT TLS",mqttCaCertPath:"CA certificate path"};
 
         function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
         function schemaField(section,key){ return uiSchema?.[section]?.[key]; }
@@ -592,25 +592,28 @@
         }
         function fieldHTML(section,key,value,opts={}) {
         const sf=schemaField(section,key);
+        const hasDefault=sf && Object.prototype.hasOwnProperty.call(sf,"default");
+        const v=((value===undefined||value===null||value==="")&&hasDefault)?sf.default:value;
+
         const label=human(section,key), id="f_"+key.replace(/[^a-zA-Z0-9]/g,"_");
         const sfType=sf?.type;
-        if(sfType==="boolean" || (!sf && typeof value==="boolean"))
-        return `<div class="field check-field"><input id="${id}" data-key="${esc(key)}" type="checkbox" ${value?"checked":""}><label for="${id}">${esc(label)}</label></div>`;
+        if(sfType==="boolean" || (!sf && typeof v==="boolean"))
+        return `<div class="field check-field"><input id="${id}" data-key="${esc(key)}" type="checkbox" ${v?"checked":""}><label for="${id}">${esc(label)}</label></div>`;
         if(key==="zPartn"||key==="partition"||/^pFollow\d+$/.test(key)){
         const parts=alarmConfig?.partitions||[];
         const allowNone=/^pFollow\d+$/.test(key);
-        return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" data-key="${esc(key)}">${allowNone?`<option value="0" ${Number(value)===0?"selected":""}>None</option>`:""}${parts.map(p=>`<option value="${esc(p.pIdx)}" ${Number(p.pIdx)===Number(value)?"selected":""}>${esc(p.pName)} (#${esc(p.pIdx)})</option>`).join("")}${(Number(value)===0&&allowNone)||parts.some(p=>Number(p.pIdx)===Number(value))?"":`<option value="${esc(value)}" selected>Unknown partition (#${esc(value)})</option>`}</select></div>`;
+        return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" data-key="${esc(key)}">${allowNone?`<option value="0" ${Number(v)===0?"selected":""}>None</option>`:""}${parts.map(p=>`<option value="${esc(p.pIdx)}" ${Number(p.pIdx)===Number(v)?"selected":""}>${esc(p.pName)} (#${esc(p.pIdx)})</option>`).join("")}${(Number(v)===0&&allowNone)||parts.some(p=>Number(p.pIdx)===Number(v))?"":`<option value="${esc(v)}" selected>Unknown partition (#${esc(v)})</option>`}</select></div>`;
         }
         const choices=opts.choices||sf?.values||enums[key];
-        if(choices) return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" data-key="${esc(key)}">${choices.map(x=>`<option ${x==value?"selected":""}>${esc(x)}</option>`).join("")}${choices.includes(value)?"":`<option selected>${esc(value)}</option>`}</select></div>`;
+        if(choices) return `<div class="field"><label for="${id}">${esc(label)}</label><select id="${id}" data-key="${esc(key)}">${choices.map(x=>`<option ${x==v?"selected":""}>${esc(x)}</option>`).join("")}${choices.includes(v)?"":`<option selected>${esc(v)}</option>`}</select></div>`;
         const isPassword=sfType==="password"||key.toLowerCase().includes("password")||key.toLowerCase().includes("_pwd");
-        const type=sfType==="number"?"number":(typeof value==="number"?"number":(isPassword?"password":"text"));
+        const type=sfType==="number"?"number":(typeof v==="number"?"number":(isPassword?"password":"text"));
         const minAttr=sf?.min!==undefined?` min="${sf.min}"`:"";
         const maxAttr=sf?.max!==undefined?` max="${sf.max}"`:"";
         const maxLenAttr=sf?.maxLength!==undefined?` maxlength="${sf.maxLength}"`:"";
         const clampAttr=(type==="number"&&(sf?.min!==undefined||sf?.max!==undefined))?` oninput="this.value=this.value===''?'':Math.max(${sf?.min??'-Infinity'},Math.min(${sf?.max??'Infinity'},Number(this.value)))"`:"";
         const readonlyAttr=sf?.readonly?` disabled title="Read-only / informational"`:"";
-        return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" data-key="${esc(key)}" type="${type}" value="${esc(value)}" ${type==="number"?'step="1"':""}${minAttr}${maxAttr}${maxLenAttr}${clampAttr}${readonlyAttr}></div>`;
+        return `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" data-key="${esc(key)}" type="${type}" value="${esc(v)}" ${type==="number"?'step="1"':""}${minAttr}${maxAttr}${maxLenAttr}${clampAttr}${readonlyAttr}></div>`;
         }
         function renderDashboard(){
         const a=alarmConfig;
@@ -627,7 +630,7 @@
         }
         function renderCollection(page){
         const cfg=collections[page], rows=alarmConfig[cfg.key]||[];
-        const keys=rows.length?Object.keys(rows[0]):[];
+        const keys=orderedKeys(page,rows);
         return `<div class="topline"><div><h2>${cfg.title}</h2><div class="sub">${cfg.desc}</div></div><div class="toolbar"><button class="small danger" onclick="deleteSelected('${page}')">Delete selected</button><button class="primary" onclick="openEditor('${page}',-1)">＋ Add ${page==="pgms"?"output":page==="keyswitches"?"keyswitch":page.slice(0,-1)}</button></div></div>
         <div class="panel"><div class="panel-head"><h3>${rows.length} records</h3><div class="toolbar"><input class="search" id="tableSearch" placeholder="Search ${cfg.title.toLowerCase()}..." oninput="filterRows()"></div></div>
         <div class="table-wrap"><table><thead><tr><th style="width:32px"><input type="checkbox" onclick="toggleAllRows(this)"></th>${keys.map(k=>`<th>${esc(human(page,k))}</th>`).join("")}</tr></thead><tbody id="tableBody">
@@ -637,19 +640,32 @@
         </tr>`).join("")}
         </tbody></table>${rows.length?"":'<div class="empty">No records yet. Add the first record to get started.</div>'}</div></div>`;
         }
+        function isHidden(section,k){ return !!schemaField(section,k)?.hidden; }
+        function orderedKeys(section,objs){
+        const schemaKeys=Object.keys(uiSchema?.[section]||{}).filter(k=>!isHidden(section,k));
+        const extra=[];
+        objs.forEach(o=>Object.keys(o||{}).forEach(k=>{ if(!schemaKeys.includes(k)&&!extra.includes(k)&&!isHidden(section,k)) extra.push(k); }));
+        return schemaKeys.concat(extra);
+        }
         function renderObjectForm(title,obj,kind){
-        const entries=Object.entries(obj);
-        return `<div class="form-grid">${entries.map(([k,v])=>fieldHTML(kind,k,v)).join("")}</div>`;
+        const keys=orderedKeys(kind,[obj]).filter(k=>!isHidden(kind,k));
+        return `<div class="form-grid">${keys.map(k=>fieldHTML(kind,k,obj[k])).join("")}</div>`;
         }
         function renderGlobal(){
         const o=alarmConfig.globalOptions||{};
         return `<div class="topline"><div><h2>Global options</h2><div class="sub">System-wide supervision, tamper, anti-mask and trouble settings.</div></div><button class="primary" onclick="openGlobalEditor()">Edit global options</button></div>
-        <div class="panel"><div class="panel-head"><h3>Current settings</h3><span class="pill">${Object.keys(o).length} parameters</span></div><div class="panel-body"><div class="form-grid">${Object.entries(o).map(([k,v])=>`<div class="field"><label>${esc(human("globalOptions",k))}</label><div>${typeof v==="boolean"?`<span class="bool ${v?"yes":"no"}">${v?"Enabled":"Disabled"}</span>`:esc(v)}</div></div>`).join("")}</div></div></div>`;
+        <div class="panel"><div class="panel-head"><h3>Current settings</h3><span class="pill">${Object.keys(o).filter(k=>!isHidden("globalOptions",k)).length} parameters</span></div><div class="panel-body"><div class="form-grid">${Object.entries(o).filter(([k])=>!isHidden("globalOptions",k)).map(([k,v])=>`<div class="field"><label>${esc(human("globalOptions",k))}</label><div>${typeof v==="boolean"?`<span class="bool ${v?"yes":"no"}">${v?"Enabled":"Disabled"}</span>`:esc(v)}</div></div>`).join("")}</div></div></div>`;
         }
         function renderApp(){
+        const keys=orderedKeys("appSettings",[appConfig||{}]).filter(k=>!isHidden("appSettings",k));
         return `<div class="topline"><div><h2>Application settings</h2><div class="sub">Server connectivity and application-level parameters.</div></div><button class="primary" onclick="openAppEditor()">Edit settings</button></div>
         <div class="notice">Credentials are masked while editing. In a production implementation, secrets should not be sent to the browser unless absolutely necessary.</div>
-        <div class="panel"><div class="panel-head"><h3>Current application configuration</h3><span class="pill">${Object.keys(appConfig).length} parameters</div><div class="panel-body"><div class="form-grid">${Object.entries(appConfig).map(([k,v])=>`<div class="field"><label>${esc(human("appSettings",k))}</label><div>${(k.toLowerCase().includes("password")||k.toLowerCase().includes("_pwd"))?"••••••••••":typeof v==="boolean"?(v?"Enabled":"Disabled"):esc(v)}</div></div>`).join("")}</div></div></div>`;
+        <div class="panel"><div class="panel-head"><h3>Current application configuration</h3><span class="pill">${keys.length} parameters</span></div><div class="panel-body"><div class="form-grid">${keys.map(k=>{
+            const v=appConfig?.[k];
+            const masked=(k.toLowerCase().includes("password")||k.toLowerCase().includes("_pwd"));
+            const text=(v===undefined||v===null||v==="")?"(not set)":(masked?"••••••••••":(typeof v==="boolean"?(v?"Enabled":"Disabled"):esc(v)));
+            return `<div class="field"><label>${esc(human("appSettings",k))}</label><div>${text}</div></div>`;
+        }).join("")}</div></div></div>`;
         }
         function updateSaveButtonsUI(){
         const alarmBtn=document.getElementById("saveAlarmBtn"), appBtn=document.getElementById("saveAppBtn");
@@ -689,7 +705,7 @@
         }
         function newRecord(page){
         const templates={partitions:{pName:"New partition",pIdx:1,pValid:true,pFrceOnRegArm:false,pFrceOnStayArm:false,pED2znFollow:false,pAlrmOutEn:true,pAlrmTime:120,pNoCutOnFire:true,pAlrmRecTime:30,pED1Intvl:30,pED2Intvl:45,pExitDly:60,pFollow1:0,pFollow2:0,pFollow3:0,pFollow4:0,pFollow5:0,pFollow6:0,pFollow7:0,pFollow8:0},
-        zones:{zName:"New zone",zType:"INSTANT",zPartn:1,zBRD:0,zID:0,zAlarmT:"STEADY_ALARM",zShdnEn:false,zBypEn:true,zStayZ:false,zFrceEn:false,zIntelZ:false,zDlyTRM:false,zTmprGlb:true,zTmprOPT:"TROUBLE_ONLY",zAmskGlb:true,zAmskOpt:"DISABLE"},
+        zones:{zName:"New zone",zType:"INSTANT",zPartn:1,zBRD:0,zAlarmT:"STEADY_ALARM",zShdnEn:false,zBypEn:true,zStayZ:false,zFrceEn:false,zIntelZ:false,zDlyTRM:false,zTmprGlb:true,zTmprOPT:"TROUBLE_ONLY",zAmskGlb:true,zAmskOpt:"DISABLE"},
         pgms:{pgmName:"New output",pgmBrd:0,pgmID:0,pgmPulseLen:0,pgmValid:true},
         keyswitches:{kswName:"New keyswitch",partition:0,type:"MAINTAINED",action:"REGULAR_ARM_ONLY",boardID:0,zoneID:0}};
         return structuredClone(templates[page]);

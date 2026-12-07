@@ -509,7 +509,8 @@
     "csvConfigFname": {
       "label": "CSV configuration filename",
       "type": "string",
-      "maxLength": 64
+      "maxLength": 64,
+      "hidden": true
     },
     "jsonMqttTestVectorsFname": {
       "label": "MQTT test vectors filename",
@@ -519,7 +520,8 @@
     "mqttTopicPrefix": {
       "label": "MQTT topic prefix",
       "type": "string",
-      "maxLength": 32
+      "maxLength": 32,
+      "default": "/alarm"
     },
     "mqttUseTLS": {
       "label": "Use MQTT TLS",
@@ -529,6 +531,39 @@
       "label": "CA certificate path",
       "type": "string",
       "maxLength": 64
+    },
+    "mqttLwtTopic": {
+      "label": "MQTT LWT topic",
+      "type": "string",
+      "maxLength": 64,
+      "default": "/alarm/status"
+    },
+    "mqttOnlinePayload": {
+      "label": "MQTT online payload",
+      "type": "string",
+      "maxLength": 16,
+      "default": "online"
+    },
+    "mqttOfflinePayload": {
+      "label": "MQTT offline payload",
+      "type": "string",
+      "maxLength": 16,
+      "default": "offline"
+    },
+    "mqttLwtQos": {
+      "label": "MQTT LWT QoS",
+      "type": "enum",
+      "values": [
+        0,
+        1,
+        2
+      ],
+      "default": 1
+    },
+    "mqttLwtRetain": {
+      "label": "MQTT LWT retain",
+      "type": "boolean",
+      "default": true
     }
   }
 }

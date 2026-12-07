@@ -153,11 +153,17 @@
         JSON_TAG_MQTT_KEEPALIVE : { "label": "MQTT keep-alive interval (s)", "type" : "number", "min" : 0, "max" : 65535 },
         JSON_TAG_MQTT_BUFFER_SIZE : { "label": "MQTT buffer size", "type" : "number", "min" : 0, "max" : 65535 },
         JSON_TAG_MQTT_QOS : { "label": "MQTT QoS", "type" : "enum", "values" : [0, 1, 2] },
-        JSON_TAG_CSV_CONFIG_FNAME : { "label": "CSV configuration filename", "type" : "string", "maxLength" : 64 },
+        JSON_TAG_CSV_CONFIG_FNAME : { "label": "CSV configuration filename", "type" : "string", "maxLength" : 64, "hidden" : true },
         JSON_TAG_MQTT_TEST_VECTORS_FNAME : { "label": "MQTT test vectors filename", "type" : "string", "maxLength" : 64 },
 
-        JSON_TAG_MQTT_TOPIC_PREFIX : { "label": "MQTT topic prefix", "type" : "string", "maxLength" : 32 },
+        JSON_TAG_MQTT_TOPIC_PREFIX : { "label": "MQTT topic prefix", "type" : "string", "maxLength" : 32, "default" : "/alarm" },
         JSON_TAG_MQTT_USE_TLS : { "label": "Use MQTT TLS", "type" : "boolean" },
-        JSON_TAG_MQTT_CA_CERT_PATH : { "label": "CA certificate path", "type" : "string", "maxLength" : 64 }
+        JSON_TAG_MQTT_CA_CERT_PATH : { "label": "CA certificate path", "type" : "string", "maxLength" : 64 },
+
+        JSON_TAG_MQTT_LWT_TOPIC : { "label": "MQTT LWT topic", "type" : "string", "maxLength" : 64, "default" : "/alarm/status" },
+        JSON_TAG_MQTT_ONLINE_PAYLOAD : { "label": "MQTT online payload", "type" : "string", "maxLength" : 16, "default" : "online" },
+        JSON_TAG_MQTT_OFFLINE_PAYLOAD : { "label": "MQTT offline payload", "type" : "string", "maxLength" : 16, "default" : "offline" },
+        JSON_TAG_MQTT_LWT_QOS : { "label": "MQTT LWT QoS", "type" : "enum", "values" : [0, 1, 2], "default" : 1 },
+        JSON_TAG_MQTT_LWT_RETAIN : { "label": "MQTT LWT retain", "type" : "boolean", "default" : true }
     }
 }

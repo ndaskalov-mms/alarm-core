@@ -106,7 +106,7 @@ private:
      * @param domain  The alarm domain the payload applies to.
      * @return true if the payload was parsed and applied successfully; false otherwise.
      */
-    static bool handleDomainConfig(MqttProcessor& self, const char* payload, size_t length, ALARM_DOMAINS_t domain) {
+    static bool handleDomainConfig(MqtProcessor& self, const char* payload, size_t length, ALARM_DOMAINS_t domain) {
         return self.m_jsonParser.processControlJsonPld(payload, length, domain);
     }
 
@@ -205,6 +205,12 @@ struct mqttContext {
 
     uint32_t lastReconnectAttemptMs = 0; // Timestamp (ms) of the last reconnect attempt, used to throttle retries.
     bool subscribed = false;             // Tracks whether topic subscriptions have been (re-)established on the current connection.
+
+    const char* lwtTopic = nullptr;
+    const char* onlinePayload = "online";
+    const char* offlinePayload = "offline";
+    int  lwtQos = 1;
+    bool lwtRetain = true;
 };
 
 
@@ -254,6 +260,16 @@ static bool pahoConnectAndSubscribe(mqttContext& ctx) {  // used only in pahoSer
     connOpts.cleansession = 1;
     connOpts.username = ctx.user ? ctx.user : "";
     connOpts.password = ctx.pass ? ctx.pass : "";
+
+    // Paho: set Last Will before MQTTClient_connect(...)
+    MQTTClient_willOptions willOpts = MQTTClient_willOptions_initializer;
+    if (ctx.lwtTopic && ctx.lwtTopic[0]) {
+        willOpts.topicName = const_cast<char*>(ctx.lwtTopic);
+        willOpts.message   = const_cast<char*>(ctx.offlinePayload ? ctx.offlinePayload : "offline");
+        willOpts.qos       = ctx.lwtQos;
+        willOpts.retained  = ctx.lwtRetain ? 1 : 0;
+        connOpts.will      = &willOpts;
+    }
 
     int rc = MQTTClient_connect(ctx.client, &connOpts);
     if (rc != MQTTCLIENT_SUCCESS) {
@@ -487,9 +503,18 @@ static bool arduinoMqttConnectAndSubscribe(mqttContext& ctx) {
         (user && user[0]) ? user : "(none)",
         (pass && pass[0]) ? "****" : "(none)");
 
+    // Arduino PubSubClient: use connect overload with will
     bool connected = (user && user[0])
-        ? ctx.client->connect(ctx.clientId, user, pass)
-        : ctx.client->connect(ctx.clientId);
+        ? ctx.client->connect(
+            ctx.clientId, user, pass,
+            (ctx.lwtTopic && ctx.lwtTopic[0]) ? ctx.lwtTopic : nullptr,
+            ctx.lwtQos, ctx.lwtRetain,
+            ctx.offlinePayload ? ctx.offlinePayload : "offline")
+        : ctx.client->connect(
+            ctx.clientId,
+            (ctx.lwtTopic && ctx.lwtTopic[0]) ? ctx.lwtTopic : nullptr,
+            ctx.lwtQos, ctx.lwtRetain,
+            ctx.offlinePayload ? ctx.offlinePayload : "offline");
 
     if (!connected) {
         LOG_ERROR("MQTT connect failed, state=%d\n", ctx.client->state());
@@ -645,6 +670,30 @@ static bool mqttInitFromUrl(
         lprintf("Invalid MQTT broker URL: %s\n", brokerUrl ? brokerUrl : "(null)");
         return false;
     }
+    // Extend mqttInitFromUrl(...) signature and pass-through to ctx initialization:
+    ctx.lwtTopic = lwtTopic;
+    ctx.onlinePayload = onlinePayload;
+    ctx.offlinePayload = offlinePayload;
+    ctx.lwtQos = lwtQos;
+    ctx.lwtRetain = lwtRetain;
     return arduinoMqttInit(ctx, processor, parsed.host, parsed.port, clientId, user, pass);
+#endif
+}
+
+// After successful connect (both Paho + Arduino paths), publish ONLINE
+if (ctx.lwtTopic && ctx.lwtTopic[0]) {
+#ifndef ARDUINO
+    MQTTClient_message m = MQTTClient_message_initializer;
+    m.payload = (void*)(ctx.onlinePayload ? ctx.onlinePayload : "online");
+    m.payloadlen = (int)strlen((const char*)m.payload);
+    m.qos = ctx.lwtQos;
+    m.retained = ctx.lwtRetain ? 1 : 0;
+    MQTTClient_deliveryToken t = 0;
+    (void)MQTTClient_publishMessage(ctx.client, ctx.lwtTopic, &m, &t);
+#else
+    (void)ctx.client->publish(
+        ctx.lwtTopic,
+        ctx.onlinePayload ? ctx.onlinePayload : "online",
+        ctx.lwtRetain);
 #endif
 }

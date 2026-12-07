@@ -343,3 +343,10 @@ enum  ARM_METHODS_t {
 #define JSON_TAG_MQTT_TOPIC_PREFIX  "mqttTopicPrefix"
 #define JSON_TAG_MQTT_USE_TLS       "mqttUseTLS"
 #define JSON_TAG_MQTT_CA_CERT_PATH  "mqttCaCertPath"
+
+// Add app-config JSON tags
+#define JSON_TAG_MQTT_LWT_TOPIC        "mqttLwtTopic"
+#define JSON_TAG_MQTT_ONLINE_PAYLOAD   "mqttOnlinePayload"
+#define JSON_TAG_MQTT_OFFLINE_PAYLOAD  "mqttOfflinePayload"
+#define JSON_TAG_MQTT_LWT_QOS          "mqttLwtQos"
+#define JSON_TAG_MQTT_LWT_RETAIN       "mqttLwtRetain"
