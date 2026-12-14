@@ -360,25 +360,25 @@ int Alarm::checkArmRestrctions(byte partIdx, int action) {
 		ErrWrite(LOG_ERR_INFO, "ARM blocked due to AC fail restiction\n");
 		return false;
 	}
-	if (alarmGlobalOpts.restrOnBatFail & alarmGlobalOpts.BatFail) {
+	if (alarmGlobalOpts.restrOnBatFail && alarmGlobalOpts.BatFail) {
 		ErrWrite(LOG_ERR_INFO, "ARM blocked due to BAT fail restiction\n");
 		return false;
 	}
-	if (alarmGlobalOpts.restrOnBellFail & alarmGlobalOpts.BellFail) {
+	if (alarmGlobalOpts.restrOnBellFail && alarmGlobalOpts.BellFail) {
 		ErrWrite(LOG_ERR_INFO, "ARM blocked due to BELL fail restiction\n");
 		return false;
 	}
-	if (alarmGlobalOpts.restrOnBrdFail & alarmGlobalOpts.BrdFail) {
+	if (alarmGlobalOpts.restrOnBrdFail && alarmGlobalOpts.BrdFail) {
 		ErrWrite(LOG_ERR_INFO, "ARM blocked due to BRD fail restiction\n");
 		return false;
 	}
-	if (alarmGlobalOpts.restrOnTamper & partitionSTATS[partIdx].tamperZonesCnt) {
+	if (alarmGlobalOpts.restrOnTamper && partitionSTATS[partIdx].tamperZonesCnt) {
 		if (partitionSTATS[partIdx].tamperZonesCnt != partitionSTATS[partIdx].ignorredTamperZonesCnt) {
 			ErrWrite(LOG_ERR_INFO, "ARM blocked due to TAMPER fail restiction\n");
 			return false;
 		}
 	}
-	if (alarmGlobalOpts.restrOnAntimask & partitionSTATS[partIdx].amaskZonesCnt) {
+	if (alarmGlobalOpts.restrOnAntimask && partitionSTATS[partIdx].amaskZonesCnt) {
 		ErrWrite(LOG_ERR_INFO, "ARM blocked due to ANTI-MASK restiction\n");
 		return false;
 	}

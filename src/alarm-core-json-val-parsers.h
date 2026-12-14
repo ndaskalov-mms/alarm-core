@@ -70,6 +70,13 @@ static struct valStr2int lineErrStr2int[] = {
 //
 #define ERRORS_TITLE_CNT (sizeof(lineErrStr2int)/sizeof(struct valStr2int))
 //
+static struct valStr2int pgmOutStr2int[] = {
+    {PGM_ON_TTL                             , PGM_ON},
+    {PGM_OFF_TTL                            , PGM_OFF},
+    {PGM_PULSE_TTL                          , PGM_PULSE}
+};
+#define PGM_OUT_VALUES_CNT (sizeof(pgmOutStr2int)/sizeof(struct valStr2int))
+//
 // Family of peek/poke functions to store values read from config file to provided offset
 // the offset points into corresponding struct field of the corresponding database (pgmDB[board][pgm], zonesDB[board][zone]...
 // 
@@ -217,7 +224,7 @@ static byte* peekLineErr(byte* basePtr, int offset, int len) {
         }
     }
     if (i == ERRORS_TITLE_CNT) {
-        lprintf(" Invalid Line error type: %s\n", token);
+        LOG_ERROR(" peekLineErr: Invalid Line error type: %d\n", basePtr[offset]);
         return NULL;
     }
     return (byte*) ret;
@@ -240,7 +247,7 @@ static byte* peekZoneType(byte* basePtr, int offset, int len) {
         }
     }
     if (i == ZONE_TYPES_CNT) {
-        lprintf(" Invalid zone type: %s\n", token);
+        LOG_ERROR(" peekZoneType: Invalid zone type: %d\n", basePtr[offset]);
         return NULL;
     }
     return (byte*)ret;
@@ -267,7 +274,7 @@ static int pokeLineErr(byte* basePtr, int offset, int len, const parsedValue* to
         }
     }
     if (i == ERRORS_TITLE_CNT) {
-        printf(" Invalid Line error opts: %s\n", token->s);
+        LOG_ERROR(" Invalid Line error opts: %s\n", token->s);
         return false;
     }
     return true;
@@ -291,7 +298,7 @@ static int pokeZoneType(byte* basePtr, int offset, int len, const parsedValue* t
         }
     }
     if (i == ZONE_TYPES_CNT) {
-        printf(" Invalid Zone type: %s\n", token->s);
+        LOG_ERROR(" Invalid Zone type: %s\n", token->s);
         return false;
     }
     return true;
@@ -315,7 +322,7 @@ static int pokeAlarmType(byte* basePtr, int offset, int len, const parsedValue* 
         }
     }
     if (i == ALARMS_TITLE_CNT) {
-        printf( "Invalid Alarm type : % s\n", token->s);
+        LOG_ERROR( "Invalid Alarm type : % s\n", token->s);
         return false;
     }
     return true;
@@ -337,13 +344,34 @@ static byte* peekAlarmType(byte* basePtr, int offset, int len) {
         }
     }
     if (i == ALARMS_TITLE_CNT) {
-        lprintf(" Invalid Alarm type: %s\n", token);
+        LOG_ERROR(" peekAlarm: Invalid Alarm type: %d\n", basePtr[offset]);
         return NULL;
     }
     return (byte*)ret;
 }
 
-   
+static int pokePgmOut(byte* basePtr, int offset, int len, const parsedValue* token) {
+    for (size_t i = 0; i < PGM_OUT_VALUES_CNT; ++i) {
+        if (!_stricmp(token->s, pgmOutStr2int[i].valStr)) {
+            basePtr[offset] = pgmOutStr2int[i].val;
+            return true;
+        }
+    }
+    LOG_ERROR(" Invalid PGM output: %s\n", token->s);
+    return false;
+}
+
+static byte* peekPgmOut(byte* basePtr, int offset, int len) {
+    for (size_t i = 0; i < PGM_OUT_VALUES_CNT; ++i) {
+        if (basePtr[offset] == pgmOutStr2int[i].val) {
+            return (byte*)pgmOutStr2int[i].valStr;
+        }
+    }
+    LOG_ERROR(" Invalid PGM output value: %u\n", basePtr[offset]);
+    return NULL;
+}
+
+
 /**
  * @brief           Function to write COMMAND boolean val to memory
  * @param basePtr   Memory start
@@ -495,8 +523,10 @@ struct jsonKeyValProcessor pgmKeyValProcessors[] = {
   {PGM_BRD_ID_KEY_STR,   0, offsetof(struct ALARM_PGM, boardID) ,  sizeof(((struct ALARM_PGM*)0)->boardID) ,   &pokeByte,    &peekByte,    strlen(PGM_BRD_ID_KEY_STR)      ,   PRTCLASS_GENERAL , VAL_TYP_INT},
   {PGM_ID_KEY_STR,       0, offsetof(struct ALARM_PGM, pgmID)   ,  sizeof(((struct ALARM_PGM*)0)->pgmID)   ,   &pokeByte,    &peekByte,    strlen(PGM_ID_KEY_STR)          ,   PRTCLASS_GENERAL , VAL_TYP_INT},
   {PGM_PULSE_LEN_KEY_STR,0, offsetof(struct ALARM_PGM, pulseLen),  sizeof(((struct ALARM_PGM*)0)->pulseLen),   &pokeByte,    &peekByte,    strlen(PGM_PULSE_LEN_KEY_STR)   ,   PRTCLASS_GENERAL , VAL_TYP_INT},
-  {PGM_VALID_KEY_STR,    0, offsetof(struct ALARM_PGM, valid)   ,  sizeof(((struct ALARM_PGM*)0)->valid)   ,   &pokeByte,    &peekByte,    strlen(PGM_VALID_KEY_STR)       ,   PRTCLASS_GENERAL , VAL_TYP_INT},
-};
+  {PGM_VALID_KEY_STR,    0, offsetof(struct ALARM_PGM, valid)   ,  sizeof(((struct ALARM_PGM*)0)->valid)   ,   &pokeByte,    &peekBool,    strlen(PGM_VALID_KEY_STR)       ,   PRTCLASS_GENERAL , VAL_TYP_INT},
+  {PGM_INVERT_KEY_STR,   0, offsetof(struct ALARM_PGM, invert)  ,  sizeof(((struct ALARM_PGM*)0)->invert),     &pokeBool,    &peekBool,    strlen(PGM_INVERT_KEY_STR)      ,   PRTCLASS_GENERAL , VAL_TYP_BOOL},
+  {PGM_OUT_KEY_STR,      0, offsetof(struct ALARM_PGM, pgmOut)   ,  sizeof(((struct ALARM_PGM*)0)->pgmOut),    &pokePgmOut,  &peekPgmOut,  strlen(PGM_OUT_KEY_STR)         ,   PRTCLASS_GENERAL , VAL_TYP_STR},
+ };
 #define PGM_KEYS_CNT (sizeof(pgmKeyValProcessors)/sizeof(struct jsonKeyValProcessor))
 
 

@@ -1,11 +1,14 @@
 #pragma once
+// This file contains public definitions and constants used across the alarm-core library and its components.
+// TODO - change the name as the defs are more related to app, not the alarm itself
+// 
 // MQTT topics defs
 //
 // Topic strings are built at compile time from three parts using C/C++
 // adjacent string-literal concatenation:
 //   MQTT_TOPIC_PREFIX + "/" + <instance> + "/" + <suffix>
 // e.g. MQTT_TOPIC_PREFIX "/" MQTT_INSTANCE_ZONES MQTT_SUFFIX_CONTROL
-//      -> "/alarm/zones/control"
+//      -> "/alarm/zones/cmnd"
 //
 // This keeps the topic layout fixed at build time (no runtime parsing/
 // allocation) while allowing the prefix and the control/states suffixes to
@@ -50,7 +53,7 @@
 
 // ------------   zone  config JSON ------------------
 // example - receive topic:		MQTT_ZONES_CONFIG_TOPIC,
-//			 payload example:	{zName": "Back Door",		"zBRD":0,"zID":1,	"zType":"ENTRY_DELAY2",	"zPartn":1,
+//			 payload example:	{zName": "Back Door",		"zBRD":0,			"zID":1,				"zType":"ENTRY_DELAY2",		"zPartn":1,
 //								"zAlarmT":"PULSED_ALARM",	"zShdnEn":false,	"zBypEn":true,			"zStayZ":true,				"zFrceEn":true,
 //								"zIntelZ":false,			"zDlyTRM":false,	"zTmprGlb":true,		"zTmprOPT":"TROUBLE_ONLY",	"zAmskGlb":true,
 //								"zAmskOpt":"DISABLE"	}
@@ -110,39 +113,22 @@
 
 //
 // Zone control (ZN_CONTROL_KEY_STR) supported JSON values (commands)
-// example - receive topic:	"/alarm/zones/control",
+// example - receive topic:	"/alarm/zones/cmnd",
 //			 payload:		{"zName":"Front Door","bypass":true}
 //
-#define ZONE_BYPASS_VAL_STR				"bypass"      
-#define ZONE_TAMPER_VAL_STR				"tamper"      
-#define ZONE_OPEN_VAL_STR				"open"        
-#define ZONE_ANTI_MSK_VAL_STR			"anti-mask" 
-
-// ------------   ZONE RUNTIME STATUS JSON KEYS and VALS ------------------
-// example zone status example JSON object:
-//		send topic:	"/alarm/zones/status",
-//		payload:
-//		{
-//			ZN_ZONE_STAT_KEY_STR:		ZN_OPEN_VAL,		// ZN_CLOSE_VAL,  ZN_ERROR_VAL
-//			ZN_BYPASSED_KEY_STR:		ZN_NO_BYPASS_VAL,	// ZN_STAY_BYPASSED_VAL, ZN_EDx_BYPASSED_VAL, ZN_EX_D_BYPASSED_VAL, ZN_NO_BYPASS_VAL, ZN_FORCED_VAL	
-//			ZN_ERROR_KEY_STR:			ZN_NO_ERROR_VAL,	// ZN_TAMPER_VAL, ZN_AMASK_VAL
-//			ZN_IN_ALARM_KEY_STR: 		YES,				// NO
-//			ZN_IN_TROUBLE_KEY_STR:		YES,				// NO
-//			ZN_IGNORED_TAMPER_KEY_STR:	YES,				// NO
-//			ZN_IGNORED_AMASK_KEY_STR:	YES,				// NO
-//			ZN_OPEN_EDSD1_ZONE_KEY_STR:	YES,				// NO
-//			ZN_OPEN_EDSD2_ZONE_KEY_STR:	YES,				// NO
-//		}
-// 
+#define ZONE_BYPASS_VAL_STR				"bypass"		// val: bool - true:bypass zone, false:unbypass zone
+#define ZONE_TAMPER_VAL_STR				"tamper"		// val: bool - signal zone tamper true:active, false:inactive
+#define ZONE_OPEN_VAL_STR				"open"			// val: bool - signal zone opened true:opened, false:closed	
+#define ZONE_ANTI_MSK_VAL_STR			"anti-mask"		// val: bool - signalzone anti-mask true:active, false:inactive
 
 // Zone runtime status key and vals
-#define ZN_ZONE_STAT_KEY_STR			"zoneStat"
+#define ZN_ZONE_STAT_KEY_STR			"zoneStat"		// val: str - can contain one of the following values: "CLOSED", "OPEN", "ERROR"
 #define ZN_OPEN_VAL						"OPEN"
 #define ZN_ERROR_VAL					"ERROR"
 #define ZN_CLOSE_VAL					"CLOSED"
 
 // Zone bypass status key and vals
-#define ZN_BYPASSED_KEY_STR				"bypassed"
+#define ZN_BYPASSED_KEY_STR				"bypassed"		// val: str - can contain one of the following values: "NO_BYPASS", "STAY_BYP", "ENT_DLY_BYP", "EXIT_DLY_BYP", "FORCED"
 #define ZN_NO_BYPASS_VAL				"NO_BYPASS"
 #define ZN_STAY_BYPASSED_VAL			"STAY_BYP"
 #define ZN_EDx_BYPASSED_VAL				"ENT_DLY_BYP"
@@ -150,7 +136,7 @@
 #define ZN_FORCED_VAL					"FORCED"
 
 // Zone error key and vals
-#define ZN_ERROR_KEY_STR				"ERROR"
+#define ZN_ERROR_KEY_STR				"ERROR"			//can contain one of the following values: "TAMPER", "AMASK", "NO"
 #define ZN_TAMPER_VAL					"TAMPER"
 #define ZN_AMASK_VAL					"AMASK"
 #define ZN_NO_ERROR_VAL					"NO"
@@ -161,7 +147,6 @@
 #define ZN_IGNORED_AMASK_KEY_STR		"ignAmask"		// val: bool - YES if zone has Ignored Anti-Mask, NO if not has Ignored Anti-Mask
 #define ZN_OPEN_EDSD1_ZONE_KEY_STR		"openEDSD1zn"	// val: bool - YES if zone is in Open ED1/SD1 Zone, NO if not in Open ED1/SD1 Zone
 #define ZN_OPEN_EDSD2_ZONE_KEY_STR		"openEDSD2zn"	// val: bool - YES if zone is in Open ED2/SD2 Zone, NO if not in Open ED2/SD2 Zone
-
 
 //
 // ------------   PARTITIONS_CFG ------------------
@@ -179,9 +164,9 @@
 #define	PT_FORCE_ON_STAY_ARM_KEY_STR	"pFrceOnStayArm"		    //	val: bool,	force bypass open zones on stay arm
 #define	PT_ED2_FOLLOW_KEY_STR			"pED2znFollow"			    //	val: bool,	if all ENTRY_DELAY_X zones are bypass, FOLLOW zones shall kick-off the delay timer (2) if enabled in partition options
 #define	PT_ALRM_OUT_EN_KEY_STR			"pAlrmOutEn"			    //	val: bool,	alarm output enable
-#define	PT_ALRM_LENGHT_KEY_STR			"pAlrmTime"				    //	val: int,	alarm time
+#define	PT_ALRM_LENGHT_KEY_STR			"pAlrmTime"				    //	val: int,	alarm time seconds
 #define	PT_NO_CUT_ON_FIRE_KEY_STR		"pNoCutOnFire"			    //	val: bool,	no cut on alarm on fire
-#define	PT_ALARM_RECYC_TIME_KEY_STR		"pAlrmRecTime"			    //	val: int,	alarm recycle time
+#define	PT_ALARM_RECYC_TIME_KEY_STR		"pAlrmRecTime"			    //	val: int,	alarm recycle time seconds
 #define	PT_ED1_INTERVAL_KEY_STR			"pED1Intvl"				    //	val: int,	entry delay 1 (ED1) interval seconds
 #define	PT_ED2_INTERVAL_KEY_STR			"pED2Intvl"				    //	val: int,	entry delay 2 (ED2) interval seconds
 #define	PT_EXIT_DLY_KEY_STR				"pExitDly"				    //	val: int,	exit delay seconds
@@ -197,14 +182,9 @@
 #define	PT_FOLLOW_7_KEY_STR				"pFollow7"				    //	val: int,	follow partition idx - do the same as partition idx)
 #define	PT_FOLLOW_8_KEY_STR				"pFollow8"				    //	val: int,	follow partition idx - do the same as partition idx)
 
-//
-// ------------   PARTITIONS_CFG ------------------
-// example partition control JSON:
-// receive topic:	"/alarm/partitions/control",
-// payload:			{"pName":"Main Floor","arm_method":"arm_force"}
-// 
-// Partition control supported JSON values (commands)  used as a value of arm_method JSON key in partition control command
+//PT_ARM_METHOD_KEY_STR is used in partition control command JSON to specify the arm method. Allowed values are defined below as PT_XXXX_ARM_VAL_STR
 #define	PT_ARM_METHOD_KEY_STR			"arm_method"
+// following can used as a value of PT_ARM_METHOD_KEY_STR JSON key in partition control command
 #define	PT_DISARM_VAL_STR				"disarm"
 #define	PT_REG_ARM_VAL_STR				"arm"
 #define	PT_FORCE_ARM_VAL_STR			"arm_force"
@@ -221,8 +201,9 @@
 //			"RestrBatFail" : true, "RestrOnBell" : false, "RestrOnBrdFail" : true, "RestrOnAmask" : false,
 //			"TroubleLatch" : true, "TamperBpsOpt" : false, "TamperOpts" : "TROUBLE_ONLY", "AntiMaskOpt" : "ALARM_WHEN_ARMED",
 //			"RfSprvsOpt" : "ALARM", "SprvsLoss" : 0, "ACfail" : 0, 	"BatFail" : 0, "BellFail" : 0, "BrdFail" : 0 }
+//
 // keys allowed in global options  JSON config
-#define	GO_MAX_SLAVES_KEY_STR		 "MaxSlaves"	  // val: int, max number of slave boards allowed to be connected to the master board. 0..MAX_SLAVES
+#define	GO_MAX_SLAVES_KEY_STR		 "MaxSlaves"	  // val: int, 0..MAX_SLAVES - max number of slave boards allowed to be connected to the master board. 
 #define	GO_RESTR_SPRVS_LOSS_KEY_STR	 "RestrSprvsL"	  // val: bool, if true, restict arming  in supervision loss state
 #define	GO_RESTR_TAMPER_KEY_STR		 "RestrTamper"	  // val: bool, if true, restrict arming if any of the zones is in tamper state
 #define	GO_RESTR_AC_FAIL_KEY_STR	 "RestrACfail"	  // val: bool, if true, restrict arming in AC fail state
@@ -238,19 +219,29 @@
 
 // ------------   PGM ------------------
 //
-// keys allowed in pgm JSON config
-#define	PGM_NAME_KEY_STR				"pgmName"
-#define	PGM_BRD_ID_KEY_STR				"pgmBrd"
-#define	PGM_ID_KEY_STR					"pgmID"
-#define	PGM_PULSE_LEN_KEY_STR			"pgmPulseLen"
-#define	PGM_VALID_KEY_STR				"pgmValid"
-
+// // receive topic:	"/alarm/pgms/config",
+// payload:{"pgmValid": true, "pgmName" : "Relay1", "pgmBrd" : 0, "pgmID": 0, "pgmType": "Steady",
+//							"pgmPlsLen": 1000, "pgmInvert" : false }
 //
-// pgm (output) control supported payloads (commands). TODO - implement pulse command
+// keys allowed in pgm JSON config
+
+#define	PGM_VALID_KEY_STR				"pgmValid"	// val: bool PGM valid
+#define	PGM_NAME_KEY_STR				"pgmName"	// val: str PGM name max len NAME_LEN
+#define	PGM_BRD_ID_KEY_STR				"pgmBrd"	// val: int which board PGM is attached to.
+#define	PGM_ID_KEY_STR					"pgmID"		// val: int internal index of PGM record in PGMs database, internal only
+#define	PGM_PULSE_LEN_KEY_STR			"pgmPlsLen"	// val: int PGM pulse length in milliseconds
+#define	PGM_INVERT_KEY_STR				"pgmInvert"	// val: bool PGM invert
+#define PGM_OUT_KEY_STR					"pgmOut"	// val: str PGM output, allowed values are defined below as PGM_ON_TTL, PGM_OFF_TTL, PGM_PULSE_TTL   
+// pgm (output) control supported values  of PGM_OUT_KEY_STR in pgm control JSON
 #define PGM_ON_TTL      "on"
 #define PGM_OFF_TTL     "off"
 #define PGM_PULSE_TTL   "pulse"
-
+//
+enum PGM_CMDS_t {
+	PGM_OFF = 1,
+	PGM_ON = 2,
+	PGM_PULSE = 3,
+};
 //
 // general keys allowed
 #define	KEY_NOT_APPLICABLE			"NA"
@@ -270,17 +261,9 @@ enum ALARM_DOMAINS_t {
 	GLOBAL_OPT_CMD	= 0x101,
 };
 //
-//
-enum PGM_CMDS_t {
-	PGM_OFF			= 1,
-	PGM_ON			= 2,
-	PGM_PULSE		= 3,
-};
-//
 // zone commands definitions
 //
 enum ZONE_CMDS_t {
-
 	ZONE_BYPASS_CMD		= 1,    // keep BYPASS and UNBYPASS cmds as power of 2 as they can be bitwise or-ed in 
 	ZONE_UNBYPASS_CMD	= 2,	
 	ZONE_CLOSE_CMD		= 3,
@@ -289,14 +272,14 @@ enum ZONE_CMDS_t {
 	ZONE_AMASK_OFF_CMD	= 6,
 	ZONE_TAMPER_ON_CMD	= 7,
 	ZONE_TAMPER_OFF_CMD = 8,
-	ZONE_ANAL_SET_CMD	= 9,
-	ZONE_DIG_SET_CMD	= 10,
+	//ZONE_ANAL_SET_CMD	= 9,
+	//ZONE_DIG_SET_CMD	= 10,
 	ZONE_RESERVED_CMD	= 0xFF, // used to determine if new command was received
 };
 //
 //
 enum  ARM_METHODS_t {
-	INVALID_CMD		= -1,
+	ARM_INVALID_CMD = -1,
 	DISARM			= 0,
 	REGULAR_ARM		= 0x1,
 	FORCE_ARM		= 0x2,
@@ -320,33 +303,33 @@ enum  ARM_METHODS_t {
 
 // ------------   APP CONFIG (alarm-app-config.json) ------------------
 // JSON tags for alarm-app-config.json (top-level, flat object)
-#define JSON_TAG_MQTT_SERVER          "mqttServer"
-#define JSON_TAG_MQTT_PORT            "mqttPort"
-#define JSON_TAG_MQTT_USER            "mqttUser"
-#define JSON_TAG_MQTT_PASSWORD        "mqttPassword"
-#define JSON_TAG_MQTT_CLIENT_ID       "mqttClientId"
-#define JSON_TAG_WLAN_SSID            "WLAN_ssid"
-#define JSON_TAG_WLAN_PWD             "WLAN_pwd"
-#define JSON_TAG_MASTER_DATA_PREFIX   "masterDataPrefix"
-#define JSON_TAG_JSON_CONFIG_FNAME    "jsonConfigFname"
+#define JSON_TAG_MQTT_SERVER				"mqttServer"
+#define JSON_TAG_MQTT_PORT					"mqttPort"
+#define JSON_TAG_MQTT_USER					"mqttUser"
+#define JSON_TAG_MQTT_PASSWORD				"mqttPassword"
+#define JSON_TAG_MQTT_CLIENT_ID				"mqttClientId"
+#define JSON_TAG_WLAN_SSID					"WLAN_ssid"
+#define JSON_TAG_WLAN_PWD					"WLAN_pwd"
+#define JSON_TAG_MASTER_DATA_PREFIX			"masterDataPrefix"
+#define JSON_TAG_JSON_CONFIG_FNAME			"jsonConfigFname"
 
-#define JSON_TAG_LOG_LEVEL               "logLevel"
-#define JSON_TAG_MQTT_RECONNECT_MS       "mqttReconnectIntervalMs"
-#define JSON_TAG_WIFI_RETRY_MS           "wifiRetryIntervalMs"
-#define JSON_TAG_MQTT_KEEPALIVE          "mqttKeepAliveInterval"
-#define JSON_TAG_MQTT_BUFFER_SIZE        "mqttBufferSize"
-#define JSON_TAG_MQTT_QOS                "mqttQos"
-#define JSON_TAG_CSV_CONFIG_FNAME        "csvConfigFname"
-#define JSON_TAG_MQTT_TEST_VECTORS_FNAME "jsonMqttTestVectorsFname"
+#define JSON_TAG_LOG_LEVEL					"logLevel"
+#define JSON_TAG_MQTT_RECONNECT_MS			"mqttReconnectIntervalMs"
+#define JSON_TAG_WIFI_RETRY_MS				"wifiRetryIntervalMs"
+#define JSON_TAG_MQTT_KEEPALIVE				"mqttKeepAliveInterval"
+#define JSON_TAG_MQTT_BUFFER_SIZE			"mqttBufferSize"
+#define JSON_TAG_MQTT_QOS					"mqttQos"
+#define JSON_TAG_CSV_CONFIG_FNAME			"csvConfigFname"
+#define JSON_TAG_MQTT_TEST_VECTORS_FNAME	"jsonMqttTestVectorsFname"
 
 // Second level (topic prefix + TLS) - see design notes, not yet fully wired in
-#define JSON_TAG_MQTT_TOPIC_PREFIX  "mqttTopicPrefix"
-#define JSON_TAG_MQTT_USE_TLS       "mqttUseTLS"
-#define JSON_TAG_MQTT_CA_CERT_PATH  "mqttCaCertPath"
+#define JSON_TAG_MQTT_TOPIC_PREFIX			"mqttTopicPrefix"
+#define JSON_TAG_MQTT_USE_TLS				"mqttUseTLS"
+#define JSON_TAG_MQTT_CA_CERT_PATH			"mqttCaCertPath"
 
 // Add app-config JSON tags
-#define JSON_TAG_MQTT_LWT_TOPIC        "mqttLwtTopic"
-#define JSON_TAG_MQTT_ONLINE_PAYLOAD   "mqttOnlinePayload"
-#define JSON_TAG_MQTT_OFFLINE_PAYLOAD  "mqttOfflinePayload"
-#define JSON_TAG_MQTT_LWT_QOS          "mqttLwtQos"
-#define JSON_TAG_MQTT_LWT_RETAIN       "mqttLwtRetain"
+#define JSON_TAG_MQTT_LWT_TOPIC				"mqttLwtTopic"
+#define JSON_TAG_MQTT_ONLINE_PAYLOAD		"mqttOnlinePayload"
+#define JSON_TAG_MQTT_OFFLINE_PAYLOAD		"mqttOfflinePayload"
+#define JSON_TAG_MQTT_LWT_QOS				"mqttLwtQos"
+#define JSON_TAG_MQTT_LWT_RETAIN			"mqttLwtRetain"

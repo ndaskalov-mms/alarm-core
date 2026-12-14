@@ -213,24 +213,24 @@ enum entryDelay_t {
 };
 //
 // my_alarm zones structure to hold all my_alarm zones related info
-//
+// 
 struct ALARM_ZONE {
-	uint16_t  valid;				// TODO - why uint16_t?
+	bool	valid;					// 
 	char	zoneName[NAME_LEN];		// user friendly name
 	byte	boardID;
 	byte	zoneID;
 	uint16_t zoneType;				// zone type - enable, entry delay, follow, instant, stay, etc see ZONE_DEFS_t
 	byte	zonePartition;			// assigned to partition X
 	byte	zoneAlarmType;			// zone my_alarm type - steady, pulsed, etc
-	byte	zoneShdwnEn;
-	byte	zoneBypassEn;
-	byte	zoneStayZone;
-	byte	zoneForceEn;
-	byte	zoneIntelizone;
-	byte	delayTrm;
-	byte	zoneTamperFpanel;		// on tamper follow panel settings
+	bool	zoneShdwnEn;
+	bool	zoneBypassEn;
+	bool	zoneStayZone;
+	bool	zoneForceEn;
+	bool	zoneIntelizone;
+	bool	delayTrm;
+	bool	zoneTamperFpanel;		// on tamper follow panel settings
 	byte	zoneTamperOpts;			// zone tamper options - when/how to generate my_alarm when tamper
-	byte	zoneAmaskFpanel;		// on antimask follow panel settings
+	bool	zoneAmaskFpanel;		// on antimask follow panel settings
 	byte	zoneAmaskOpts;			// zone tamper options - when/how to generate my_alarm when tamper
 };
 //
@@ -240,70 +240,72 @@ struct ALARM_ZONE_RT {				// zone's run time staff
 	byte    changed;				// butmap of what chaned in zone (so far status open/close + tamper + amask + bypass)
 	byte  	in_alarm;				// zone trigerred my_alarm
 	byte  	in_trouble;				// zone trigerred trouble
-	byte  	ignorredTamper;			// zone with ignorred tamper
-	byte  	ignorredAmask;			// zone with ignorred anti-mask
-	byte  	openEDSD1zone;			// open ED1/SD1 zone in ED1 interval
-	byte  	openEDSD2zone;			// open ED2/SD2 zone in ED2 interval
+	bool  	ignorredTamper;			// zone with ignorred tamper
+	bool  	ignorredAmask;			// zone with ignorred anti-mask
+	bool  	openEDSD1zone;			// open ED1/SD1 zone in ED1 interval
+	bool  	openEDSD2zone;			// open ED2/SD2 zone in ED2 interval
 };      
 //
 // my_alarm pgms records structure to hold all my_alarm pgms related info
 struct ALARM_PGM {
-	uint16_t  valid;				// TODO - why uint16_t?
-	byte	boardID;
-	byte	pgmID;					// 0 based index, for MASTER is 0-7, for SLAVE is 0 or 1
-	byte    pgmFSM;					// holds state number of command implementation state machine see enum CMD_EXEC_t
-	byte	cValue;             	// current value
-	byte	tValue;             	// target  value
-	byte	sValue;            		// slave   value (this the value returned from Slave as part of POLL_ZONES)
-	byte	pulseLen;				// TODO
-	char	pgmName[NAME_LEN];		// user friendly name
+	bool		valid;				// 
+	bool		invert;				// PGM_INVERT_KEY_STR
+	byte		boardID;
+	byte		pgmID;				// 0 based index, for MASTER is 0-7, for SLAVE is 0 or 1
+	byte		pgmFSM;				// holds state number of command implementation state machine see enum CMD_EXEC_t
+	byte		cValue;             // current value
+	byte		tValue;             // target  value
+	byte		sValue;            	// slave   value (this the value returned from Slave as part of POLL_ZONES)
+	uint16_t	pulseLen;			// TODO
+	char		pgmName[NAME_LEN];	// user friendly name
+	byte		pgmOut;				// PGM_CMDS_t value: PGM_OFF, PGM_ON, or PGM_PULSE
 };
 //
 // keyswitch related staff
 struct ALARM_KEYSW {
-	uint16_t valid;					// TODO - why uint16_t?	
-	byte  partition;				// Keyswitch can be assigned to one partition only. If == NO_PARTITION (0) the keyswitch is not defined/valid
-	byte  type;						// disabled, momentary, maintained,  generate utility key on open/close, .... see enum  KEYSW_OPTS_t 
-	byte  action;					// keyswitch action definition - see enum  KEYSW_ACTS_t 
-	byte  boardID;					// the board of which zone will e used as keyswitch belong. Master ID is 0	
-	byte  zoneID;					// the number of zone that will e used as keyswitch
-	char  keyswName[NAME_LEN];			// user friendly name
+	bool	valid;					// 
+	byte	partition;				// Keyswitch can be assigned to one partition only. If == NO_PARTITION (0) the keyswitch is not defined/valid
+	byte	type;					// disabled, momentary, maintained,  generate utility key on open/close, .... see enum  KEYSW_OPTS_t 
+	byte	action;					// keyswitch action definition - see enum  KEYSW_ACTS_t 
+	byte	boardID;				// the board of which zone will e used as keyswitch belong. Master ID is 0	
+	byte	zoneID;					// the number of zone that will e used as keyswitch
+	char	keyswName[NAME_LEN];	// user friendly name
 };  
 //
 struct ALARM_GLOBAL_OPTS_t {		// TODO - add SW version
 	byte maxSlaveBrds;				// how many slaves are installed. Run-time this value is copied to maxSlaves
-	byte restrOnSprvsLoss;
-	byte restrOnTamper;             // default ON
-	byte restrOnACfail;
-	byte restrOnBatFail;            // default ON
-	byte restrOnBellFail;
-	byte restrOnBrdFail;
-	byte restrOnAntimask;
-	byte troubleLatch;				// if trouble, latch it or not
-	byte tamperBpsOpt;				// true - if zone is bypassed ignore tamper; false - follow global or local tamper settings
+	bool restrOnSprvsLoss;
+	bool restrOnTamper;             // default ON
+	bool restrOnACfail;
+	bool restrOnBatFail;            // default ON
+	bool restrOnBellFail;
+	bool restrOnBrdFail;
+	bool restrOnAntimask;
+	bool troubleLatch;				// if trouble, latch it or not
+	bool tamperBpsOpt;				// true - if zone is bypassed ignore tamper; false - follow global or local tamper settings
 	byte tamperOpts;				// global tamper optons, same as local - see #define ZONE_TAMPER_OPT_XXXXXX
 	byte antiMaskOpt;				// global antimask optons, same as local - see #define ZONE_ANTI_MASK_SUPERVISION__XXXXXX
 	byte rfSprvsOpt;				// wireless sensors supervision see RF_SUPERVISION_XXXX
 //	unsigned long entryDelay1Start;	//to store the time when entry delay 1 zone opens
 //	unsigned long entryDelay2Start; //to store the time when entry delay 2 zone opens
-	byte SprvsLoss;
-	byte ACfail;
-	byte BatFail;
-	byte BellFail;
-	byte BrdFail;
+	bool SprvsLoss;
+	bool ACfail;
+	bool BatFail;
+	bool BellFail;
+	bool BrdFail;
 };
 //
 // my_alarm partition 
 struct ALARM_PARTITION_t {
 	// configuration data
-	uint16_t valid;					// partition is valid if true
+	bool valid;						// partition is valid if true
 	byte partIdx;					// partition index (barely used)
-	byte forceOnRegularArm;			// allways use force arm (bypass open zones) when regular arming
-	byte forceOnStayArm;			// allways use force arm (bypass open zones) when stay arming
-	byte followEntryDelay2;			// if and entry delay zone is bypassed and follow zone is opens, the my_alarm will be postponed by EntryDelay2 
-	byte alarmOutputEn;				// enable to triger bell or siren once my_alarm condition is detected in partition
+	bool forceOnRegularArm;			// allways use force arm (bypass open zones) when regular arming
+	bool forceOnStayArm;			// allways use force arm (bypass open zones) when stay arming
+	bool followEntryDelay2;			// if and entry delay zone is bypassed and follow zone is opens, the my_alarm will be postponed by EntryDelay2 
+	bool alarmOutputEn;				// enable to triger bell or siren once my_alarm condition is detected in partition
 	byte alarmCutOffTime;			// cut my_alarm output after 1-255 seconds
-	byte noCutOffOnFire;			// disable cut-off for fire alarms
+	bool noCutOffOnFire;			// disable cut-off for fire alarms
 	byte alarmRecycleTime;			// re-enable after this time if my_alarm condition not fixed
 	byte entryDelay1Intvl;			// entry delay 1 delay in seconds 1-255
 	byte entryDelay2Intvl;			// entry delay 2 delay in seconds 1-255

@@ -381,14 +381,14 @@ private:
             return false;
         }
         // look-up the command in commands array
-        ARM_METHODS_t cmd = INVALID_CMD;
+        ARM_METHODS_t cmd = ARM_INVALID_CMD;
         for (int i = 0; i < PARTITION_CMDS_CNT; i++) {
             if (_stricmp(tempPartition.armMethod, partitionCmdsInt2Str[i].valStr) == 0) {
                 cmd = (ARM_METHODS_t)partitionCmdsInt2Str[i].val;
                 break;
             }
         }
-        if (cmd != -1) {
+        if (cmd != ARM_INVALID_CMD) {
             // Execute the found command
             ret = m_alarm.trigerArm(partitionIdx, cmd);
         }

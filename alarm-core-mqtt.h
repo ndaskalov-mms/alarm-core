@@ -106,7 +106,7 @@ private:
      * @param domain  The alarm domain the payload applies to.
      * @return true if the payload was parsed and applied successfully; false otherwise.
      */
-    static bool handleDomainConfig(MqtProcessor& self, const char* payload, size_t length, ALARM_DOMAINS_t domain) {
+    static bool handleDomainConfig(MqttProcessor& self, const char* payload, size_t length, ALARM_DOMAINS_t domain) {
         return self.m_jsonParser.processControlJsonPld(payload, length, domain);
     }
 
@@ -652,17 +652,26 @@ static bool mqttInitFromUrl(
     const char* brokerUrl,
     const char* clientId,
     const char* user,
-    const char* pass)
+    const char* pass,
+    const char* lwtTopic,
+    const char* onlinePayload,
+    const char* offlinePayload,
+    int lwtQos,
+    bool lwtRetain)
 {
+    // Store LWT/session payload config in shared context
+    ctx.lwtTopic = lwtTopic;
+    ctx.onlinePayload = onlinePayload ? onlinePayload : "online";
+    ctx.offlinePayload = offlinePayload ? offlinePayload : "offline";
+    ctx.lwtQos = lwtQos;
+    ctx.lwtRetain = lwtRetain;
+
 #ifndef ARDUINO
     MqttBrokerUrl parsed;
     if (!parseMqttBrokerUrl(brokerUrl, parsed)) {
         lprintf("Invalid MQTT broker URL: %s\n", brokerUrl ? brokerUrl : "(null)");
         return false;
     }
-    // Paho's MQTTClient_create expects the full "scheme://host:port" form,
-    // so we pass the original brokerUrl through unchanged; parseMqttBrokerUrl
-    // above is used only to validate the URL and surface a clear error early.
     return pahoInit(ctx, processor, brokerUrl, clientId, user, pass);
 #else
     MqttBrokerUrl parsed;
@@ -670,30 +679,23 @@ static bool mqttInitFromUrl(
         lprintf("Invalid MQTT broker URL: %s\n", brokerUrl ? brokerUrl : "(null)");
         return false;
     }
-    // Extend mqttInitFromUrl(...) signature and pass-through to ctx initialization:
-    ctx.lwtTopic = lwtTopic;
-    ctx.onlinePayload = onlinePayload;
-    ctx.offlinePayload = offlinePayload;
-    ctx.lwtQos = lwtQos;
-    ctx.lwtRetain = lwtRetain;
     return arduinoMqttInit(ctx, processor, parsed.host, parsed.port, clientId, user, pass);
 #endif
-}
-
 // After successful connect (both Paho + Arduino paths), publish ONLINE
-if (ctx.lwtTopic && ctx.lwtTopic[0]) {
+    if (ctx.lwtTopic && ctx.lwtTopic[0]) {
 #ifndef ARDUINO
-    MQTTClient_message m = MQTTClient_message_initializer;
-    m.payload = (void*)(ctx.onlinePayload ? ctx.onlinePayload : "online");
-    m.payloadlen = (int)strlen((const char*)m.payload);
-    m.qos = ctx.lwtQos;
-    m.retained = ctx.lwtRetain ? 1 : 0;
-    MQTTClient_deliveryToken t = 0;
-    (void)MQTTClient_publishMessage(ctx.client, ctx.lwtTopic, &m, &t);
+        MQTTClient_message m = MQTTClient_message_initializer;
+        m.payload = (void*)(ctx.onlinePayload ? ctx.onlinePayload : "online");
+        m.payloadlen = (int)strlen((const char*)m.payload);
+        m.qos = ctx.lwtQos;
+        m.retained = ctx.lwtRetain ? 1 : 0;
+        MQTTClient_deliveryToken t = 0;
+        (void)MQTTClient_publishMessage(ctx.client, ctx.lwtTopic, &m, &t);
 #else
     (void)ctx.client->publish(
         ctx.lwtTopic,
         ctx.onlinePayload ? ctx.onlinePayload : "online",
         ctx.lwtRetain);
 #endif
+    }
 }
