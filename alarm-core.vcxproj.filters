@@ -20,9 +20,6 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="arduino\data\mqtt-test-vectors.json">
-      <Filter>Resource Files</Filter>
-    </None>
     <None Include="alarm_core_arduino\alarm_core_arduino.ino">
       <Filter>Resource Files</Filter>
     </None>
@@ -42,6 +39,10 @@
       <Filter>Resource Files</Filter>
     </None>
     <None Include="How-to-modify-Web-content.md" />
+    <None Include="alarm_core_arduino\data\mqtt-test-vectors.json">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="MQTT-USER-GUIDE.md" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\alarm-core-class.h">

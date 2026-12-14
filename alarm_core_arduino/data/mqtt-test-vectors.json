@@ -1,3 +1,23 @@
+Description: Configure PGM output for command tests
+Topic: /alarm/config
+Payload: {"pgms":[{"pgmValid":true,"pgmName":"MQTT Test Output","pgmBrd":0,"pgmID":3,"pgmPlsLen":1000,"pgmInvert":false,"pgmOut":"off"}]}
+
+Description: Turn PGM output on
+Topic: /alarm/outputs/cmnd
+Payload: {"pgmName":"MQTT Test Output","pgmOut":"on"}
+
+Description: Turn PGM output off
+Topic: /alarm/outputs/cmnd
+Payload: {"pgmName":"MQTT Test Output","pgmOut":"off"}
+
+Description: Pulse PGM output
+Topic: /alarm/outputs/cmnd
+Payload: {"pgmName":"MQTT Test Output","pgmOut":"pulse"}
+
+//description: "Stay arm Upper Floor partition"
+topic: /alarm/partitions/control
+payload: {"pName":"Upper Floor","arm_method":"arm_stay"}
+
 Description: Precondition - disarm Upper Floor partition
 Topic: /alarm/partitions/control
 Payload: {"pName":"Upper Floor","arm_method":"disarm"}
@@ -10,6 +30,4 @@ description:"Bypass Front Door zone"
 topic:/alarm/zones/control
 payload:{"zName":"Front Door","bypass":true}
 
-//description: "Stay arm Upper Floor partition"
-topic: /alarm/partitions/control
-payload: {"pName":"Upper Floor","arm_method":"arm_stay"}
+

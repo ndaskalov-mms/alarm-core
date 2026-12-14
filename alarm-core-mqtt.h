@@ -50,9 +50,8 @@ public:
         // LOG_CRITICAL("MqttProcessor initialized with parser and alarm instances.\n"); // Arduino cannot prints in constructor
     }
 
-    // Read-only accessors so other platform-specific code (e.g. arduinoMqttSubscribeAll)
-    // can subscribe to exactly the same topics used for routing, without duplicating
-    // the topic list in a second table.
+    // Read-only accessors let the shared subscription helper use the same topics
+    // as routing without duplicating the route list.
     static size_t routeCount() { return MQTT_ROUTE_COUNT; }
     static const char* routeTopic(size_t i) { return mqttRoutes[i].topic; }
 
@@ -179,6 +178,7 @@ const mqttRoute MqttProcessor::mqttRoutes[] = {
     { MQTT_FULL_CONFIG_TOPIC,       sizeof(MQTT_FULL_CONFIG_TOPIC) - 1,         &MqttProcessor::handleFullConfig,   RESERVED,        "Full alarm config" },
     { MQTT_ZONES_CONTROL_TOPIC,     sizeof(MQTT_ZONES_CONTROL_TOPIC) - 1,       &MqttProcessor::handleDomainConfig, ZONES_CMD,       "Control zones" },
     { MQTT_PARTITIONS_CONTROL_TOPIC,sizeof(MQTT_PARTITIONS_CONTROL_TOPIC) - 1,  &MqttProcessor::handleDomainConfig, PARTITIONS_CMD,  "Control partitions" },
+    { MQTT_OUTPUTS_CONTROL_TOPIC,   sizeof(MQTT_OUTPUTS_CONTROL_TOPIC) - 1,     &MqttProcessor::handleDomainConfig, PGMS_CMD,        "Control outputs" },
     { MQTT_GLOBAL_OPT_CONTROL_TOPIC,sizeof(MQTT_GLOBAL_OPT_CONTROL_TOPIC) - 1,  &MqttProcessor::handleDomainConfig, GLOBAL_OPT_CFG,  "Global options config patch" },
 };
 const size_t MqttProcessor::MQTT_ROUTE_COUNT = sizeof(MqttProcessor::mqttRoutes) / sizeof(MqttProcessor::mqttRoutes[0]);
@@ -213,6 +213,31 @@ struct mqttContext {
     bool lwtRetain = true;
 };
 
+using MqttSubscribeTopic = bool (*)(mqttContext&, const char*, int);
+
+static bool mqttSubscribeAll(mqttContext& ctx, MqttSubscribeTopic subscribeTopic) {
+    if (!ctx.client || !subscribeTopic) return false;
+
+    bool ok = true;
+    const size_t count = MqttProcessor::routeCount();
+    LOG_DEBUG("MQTT subscribing to %u topic(s)...\n", (unsigned)count);
+
+    for (size_t i = 0; i < count; ++i) {
+        const char* topic = MqttProcessor::routeTopic(i);
+        const bool result = subscribeTopic(ctx, topic, 1);
+        LOG_DEBUG("  - %s : %s\n", topic, result ? "OK" : "FAILED");
+        ok &= result;
+    }
+
+    ctx.subscribed = ok;
+    if (!ok) {
+        LOG_ERROR("MQTT subscribe failed\n");
+    }
+    else {
+        LOG_INFO("MQTT subscribe succeeded for all %u topics\n", (unsigned)count);
+    }
+    return ok;
+}
 
 #ifndef ARDUINO                          // Windows/desktop path (Paho C)
 #include <MQTTClient.h>
@@ -250,13 +275,18 @@ static bool pahoInit(
     return true;
 }
 
+static bool pahoSubscribeTopic(mqttContext& ctx, const char* topic, int qos) {
+    return MQTTClient_subscribe(ctx.client, topic, qos) == MQTTCLIENT_SUCCESS;
+}
+
 static bool pahoConnectAndSubscribe(mqttContext& ctx) {  // used only in pahoService() to reconnect and subscribe if connection is lost
     if (!ctx.client) return false;
-    if (MQTTClient_isConnected(ctx.client)) 
-        return true;
+    if (MQTTClient_isConnected(ctx.client))
+        return ctx.subscribed || mqttSubscribeAll(ctx, pahoSubscribeTopic);
 
     MQTTClient_connectOptions connOpts = MQTTClient_connectOptions_initializer;
     connOpts.keepAliveInterval = 20;
+    connOpts.connectTimeout = 5;
     connOpts.cleansession = 1;
     connOpts.username = ctx.user ? ctx.user : "";
     connOpts.password = ctx.pass ? ctx.pass : "";
@@ -277,25 +307,7 @@ static bool pahoConnectAndSubscribe(mqttContext& ctx) {  // used only in pahoSer
         return false;
     }
 
-    bool ok = true;
-    ok &= (MQTTClient_subscribe(ctx.client, MQTT_FULL_CONFIG_TOPIC, 1) == MQTTCLIENT_SUCCESS);
-    ok &= (MQTTClient_subscribe(ctx.client, MQTT_ZONES_CONTROL_TOPIC, 1) == MQTTCLIENT_SUCCESS);
-    ok &= (MQTTClient_subscribe(ctx.client, MQTT_PARTITIONS_CONTROL_TOPIC, 1) == MQTTCLIENT_SUCCESS);
-    ok &= (MQTTClient_subscribe(ctx.client, MQTT_GLOBAL_OPT_CONTROL_TOPIC, 1) == MQTTCLIENT_SUCCESS);
-
-    ctx.subscribed = ok;
-    if (!ok) {
-        lprintf("MQTT subscribe failed\n");
-    }
-    else {
-		LOG_CRITICAL("MQTT subscribe succeeded for topics: %s, %s, %s, %s\n",
-			MQTT_FULL_CONFIG_TOPIC,
-			MQTT_ZONES_CONTROL_TOPIC,
-			MQTT_PARTITIONS_CONTROL_TOPIC,
-			MQTT_GLOBAL_OPT_CONTROL_TOPIC
-		);  
-    }
-    return ok;
+	return mqttSubscribeAll(ctx, pahoSubscribeTopic);
 }
 
 // Call periodically (this is your Paho equivalent of loop processing)
@@ -335,15 +347,25 @@ static void pahoService(mqttContext& ctx, uint32_t reconnectIntervalMs)
 {
     if (!ctx.client || !ctx.processor) return;
 
-    if (!MQTTClient_isConnected(ctx.client)) {
-        if ((millis() - ctx.lastReconnectAttemptMs) >= reconnectIntervalMs) {
-            ctx.lastReconnectAttemptMs = millis();
+	if (!MQTTClient_isConnected(ctx.client)) {
+		ctx.subscribed = false;
+		if ((millis() - ctx.lastReconnectAttemptMs) >= reconnectIntervalMs) {
+			ctx.lastReconnectAttemptMs = millis();
 			(void)pahoConnectAndSubscribe(ctx);    // reconnect and subscribe if not connected at least reconnectIntervalMs milliseconds since last attempt
         }
-        return;
-    }
+		return;
+	}
 
-    int topicLen = 0;
+	if (!ctx.subscribed) {
+		const uint32_t now = millis();
+		if ((now - ctx.lastReconnectAttemptMs) >= reconnectIntervalMs) {
+			ctx.lastReconnectAttemptMs = now;
+			(void)pahoConnectAndSubscribe(ctx);
+		}
+		if (!ctx.subscribed) return;
+	}
+
+	int topicLen = 0;
 	char* topicName             = nullptr;    // PAHO MQTTClient_receive() allocates this buffer for the topic name, which must be freed with MQTTClient_free() after use
     MQTTClient_message* message = nullptr;    // defined from PAHO MQTTClient.h as struct MQTTClient_message { ... }
 
@@ -466,32 +488,14 @@ static bool arduinoMqttInit(
 }
 
 // -------------------- ARDUINO MQTT WRAPPER FUNCTIONS --------------------
-static bool arduinoMqttSubscribeAll(mqttContext& ctx) {
-    bool ok = true;
-    const size_t count = MqttProcessor::routeCount();
-
-    LOG_DEBUG("MQTT subscribing to %u topic(s)...\n", (unsigned)count);
-
-    for (size_t i = 0; i < count; ++i) {
-        const char* topic = MqttProcessor::routeTopic(i);
-        const bool result = ctx.client->subscribe(topic, 1);
-        LOG_DEBUG("  - %s : %s\n", topic, result ? "OK" : "FAILED");
-        ok &= result;
-    }
-
-    ctx.subscribed = ok;
-    if (!ok) {
-        LOG_ERROR("MQTT subscribe failed\n");
-    }
-    else {
-        LOG_INFO("MQTT subscribe succeeded for all %u topics\n", (unsigned)count);
-    }
-    return ok;
+static bool arduinoSubscribeTopic(mqttContext& ctx, const char* topic, int qos) {
+    return ctx.client->subscribe(topic, static_cast<uint8_t>(qos));
 }
 
 static bool arduinoMqttConnectAndSubscribe(mqttContext& ctx) {
     if (!ctx.client) return false;
-    if (ctx.client->connected()) return true;
+    if (ctx.client->connected())
+        return ctx.subscribed || mqttSubscribeAll(ctx, arduinoSubscribeTopic);
 
     const char* user = ctx.user ? ctx.user : nullptr;
     const char* pass = ctx.pass ? ctx.pass : nullptr;
@@ -524,7 +528,7 @@ static bool arduinoMqttConnectAndSubscribe(mqttContext& ctx) {
     LOG_INFO("MQTT stack connected to broker %s:%u\n", ctx.brokerAddress, (unsigned)ctx.brokerPort);
 
 
-    return arduinoMqttSubscribeAll(ctx);
+    return mqttSubscribeAll(ctx, arduinoSubscribeTopic);
 }
 
  
@@ -553,6 +557,15 @@ static void arduinoMqttService(mqttContext& ctx, uint32_t reconnectIntervalMs) {
             (void)arduinoMqttConnectAndSubscribe(ctx);
         }
         return;
+    }
+
+    if (!ctx.subscribed) {
+        const uint32_t now = millis();
+        if ((now - ctx.lastReconnectAttemptMs) >= reconnectIntervalMs) {
+            ctx.lastReconnectAttemptMs = now;
+            (void)arduinoMqttConnectAndSubscribe(ctx);
+        }
+        if (!ctx.subscribed) return;
     }
 
     ctx.client->loop();  // processes incoming messages, triggers arduinoMqttCallback()

@@ -170,6 +170,23 @@ static byte* peekByte(byte* basePtr, int offset, int len) {
     //_itoa(basePtr[offset], token, 10);
     return ((byte*)&token);
 }
+
+static int pokeUint16(byte* basePtr, int offset, int len, const parsedValue* token) {
+    if (token->i < 0 || token->i > UINT16_MAX) {
+        LOG_ERROR("16-bit value out of range: %d\n", token->i);
+        return false;
+    }
+    const uint16_t value = (uint16_t)token->i;
+    memcpy(basePtr + offset, &value, sizeof(value));
+    return true;
+}
+
+static byte* peekUint16(byte* basePtr, int offset, int len) {
+    uint16_t value;
+    memcpy(&value, basePtr + offset, sizeof(value));
+    snprintf(token, sizeof(token), "%u", (unsigned)value);
+    return (byte*)&token;
+}
 //
 #define pokeFollow   pokeByte
 #define peekFollow   peekByte
@@ -522,8 +539,8 @@ struct jsonKeyValProcessor pgmKeyValProcessors[] = {
   {PGM_NAME_KEY_STR,     0, offsetof(struct ALARM_PGM, pgmName) ,  sizeof(((struct ALARM_PGM*)0)->pgmName) ,   &pokeString,  &peekString,  16                              ,   PRTCLASS_GENERAL , VAL_TYP_STR},
   {PGM_BRD_ID_KEY_STR,   0, offsetof(struct ALARM_PGM, boardID) ,  sizeof(((struct ALARM_PGM*)0)->boardID) ,   &pokeByte,    &peekByte,    strlen(PGM_BRD_ID_KEY_STR)      ,   PRTCLASS_GENERAL , VAL_TYP_INT},
   {PGM_ID_KEY_STR,       0, offsetof(struct ALARM_PGM, pgmID)   ,  sizeof(((struct ALARM_PGM*)0)->pgmID)   ,   &pokeByte,    &peekByte,    strlen(PGM_ID_KEY_STR)          ,   PRTCLASS_GENERAL , VAL_TYP_INT},
-  {PGM_PULSE_LEN_KEY_STR,0, offsetof(struct ALARM_PGM, pulseLen),  sizeof(((struct ALARM_PGM*)0)->pulseLen),   &pokeByte,    &peekByte,    strlen(PGM_PULSE_LEN_KEY_STR)   ,   PRTCLASS_GENERAL , VAL_TYP_INT},
-  {PGM_VALID_KEY_STR,    0, offsetof(struct ALARM_PGM, valid)   ,  sizeof(((struct ALARM_PGM*)0)->valid)   ,   &pokeByte,    &peekBool,    strlen(PGM_VALID_KEY_STR)       ,   PRTCLASS_GENERAL , VAL_TYP_INT},
+  {PGM_PULSE_LEN_KEY_STR,0, offsetof(struct ALARM_PGM, pulseLen),  sizeof(((struct ALARM_PGM*)0)->pulseLen),   &pokeUint16,  &peekUint16,  strlen(PGM_PULSE_LEN_KEY_STR)   ,   PRTCLASS_GENERAL , VAL_TYP_INT},
+  {PGM_VALID_KEY_STR,    0, offsetof(struct ALARM_PGM, valid)   ,  sizeof(((struct ALARM_PGM*)0)->valid)   ,   &pokeBool,    &peekBool,    strlen(PGM_VALID_KEY_STR)       ,   PRTCLASS_GENERAL , VAL_TYP_BOOL},
   {PGM_INVERT_KEY_STR,   0, offsetof(struct ALARM_PGM, invert)  ,  sizeof(((struct ALARM_PGM*)0)->invert),     &pokeBool,    &peekBool,    strlen(PGM_INVERT_KEY_STR)      ,   PRTCLASS_GENERAL , VAL_TYP_BOOL},
   {PGM_OUT_KEY_STR,      0, offsetof(struct ALARM_PGM, pgmOut)   ,  sizeof(((struct ALARM_PGM*)0)->pgmOut),    &pokePgmOut,  &peekPgmOut,  strlen(PGM_OUT_KEY_STR)         ,   PRTCLASS_GENERAL , VAL_TYP_STR},
  };

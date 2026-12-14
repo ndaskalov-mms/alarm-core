@@ -54,7 +54,10 @@ public:
             ret = parsePartitionCmd(&jctx);
             break;
         case PGMS_CFG:
-            //ret = parsePgmCfg(&jctx);
+            ret = parsePgmCfg(&jctx);
+            break;
+        case PGMS_CMD:
+            ret = parsePgmCmd(&jctx);
             break;
         default:
             printf("Unknown domain type\n");
@@ -132,7 +135,8 @@ public:
                 jctx = tmp_jctx;
                 if (json_arr_get_object(&jctx, i) == OS_SUCCESS) {
                     LOG_EXTRA_DEBUG("\nPGM %d:\n", i + 1);
-                    //parsePgmCfg(&jctx);
+                    if (!parsePgmCfg(&jctx))
+                        LOG_ERROR("Failed to parse PGM config at index %d.\n", i);
                     json_obj_leave_object(&jctx);
                 }
             }
@@ -429,32 +433,58 @@ private:
     }
 
     /**
-     * @brief Parses the "pgms" array from the JSON.
+     * @brief Parses a PGM command and applies it to the named output.
+     */
+    bool parsePgmCmd(jparse_ctx_t* jctx) {
+        ALARM_PGM command = {};
+        if (!parse_object(jctx, pgmKeyValProcessors, PGM_KEYS_CNT, (byte*)&command))
+            return false;
+
+        if (command.pgmName[0] == '\0') {
+            LOG_ERROR("PGM name must be provided in output command!\n");
+            return false;
+        }
+        if (command.pgmOut != PGM_OFF && command.pgmOut != PGM_ON && command.pgmOut != PGM_PULSE) {
+            LOG_ERROR("A valid PGM output command must be provided!\n");
+            return false;
+        }
+
+        const int pgmIdx = m_alarm.getPgmIndex(command.pgmName);
+        if (pgmIdx == ERR_IDX_NOT_FND) {
+            LOG_ERROR("No PGM with name %s exists.\n", command.pgmName);
+            return false;
+        }
+
+        int action = command.pgmOut;
+        m_alarm.modifyPgm((void*)&pgmIdx, &action, nullptr);
+        return true;
+    }
+
+    /**
+     * @brief Parses a PGM configuration object and adds or updates the named output.
      */
     bool parsePgmCfg(jparse_ctx_t* jctx) {
-        int ret = 0;
-        int pgmIdx = -1;
-        // parsedValue result; // UNUSED
-        ALARM_PGM tempPgm;
-        memset(&tempPgm, -1, sizeof(tempPgm));
+        ALARM_PGM tempPgm = {};
+        tempPgm.pgmOut = PGM_OFF;
+        if (!parse_object(jctx, pgmKeyValProcessors, PGM_KEYS_CNT, (byte*)&tempPgm))
+            return false;
 
-        //    for (int i = 0; i < m_alarm.pgmCount; i++) {
-        //        *jctx = tmp_jctx;
-        //        if (json_arr_get_object(jctx, i) == OS_SUCCESS) {
-        //            printf("\nPGM %d:\n", i + 1);
-        //            for (size_t j = 0; j < PGM_KEYS_CNT; ++j) {
-        //                ValueResult result;
-        //                if(parse_and_print_field(jctx, pgmValProcessors[j], "  ", &result)) {
-        //                    // TODO: Populate m_alarm.pgmsDB[i] using the result
-        //                }
-        //            }
-        //            json_obj_leave_object(jctx);
-        //        }
-        //    }
-        //    *jctx = tmp_jctx;
-        //    json_obj_leave_array(jctx);
-        //}
-        return true; // Added return
+        if (tempPgm.pgmName[0] == '\0') {
+            LOG_ERROR("PGM name must be provided in PGM config!\n");
+            return false;
+        }
+
+        int pgmIdx = m_alarm.getPgmIndex(tempPgm.pgmName);
+        if (pgmIdx == ERR_IDX_NOT_FND) {
+            pgmIdx = m_alarm.addPgm(tempPgm);
+            if (pgmIdx == ERR_IDX_NOT_FND) {
+                LOG_ERROR("Failed to add PGM with name %s.\n", tempPgm.pgmName);
+                return false;
+            }
+        }
+
+        patch_db_item(&m_alarm.pgmsDB[pgmIdx], &tempPgm, pgmKeyValProcessors, PGM_KEYS_CNT);
+        return true;
     }
 
     /**

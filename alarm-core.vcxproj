@@ -136,10 +136,11 @@
     <None Include="alarm_core_arduino\data\alarm-app-config.json" />
     <None Include="alarm_core_arduino\data\alarm-config.json" />
     <None Include="alarm_core_arduino\data\index1.html" />
+    <None Include="alarm_core_arduino\data\mqtt-test-vectors.json" />
     <None Include="alarm_core_arduino\data\ui-schema.json" />
-    <None Include="arduino\data\mqtt-test-vectors.json" />
     <None Include="generate-web-content\gen-ui-schema.ps1" />
     <None Include="How-to-modify-Web-content.md" />
+    <None Include="MQTT-USER-GUIDE.md" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="alarm-core-app.h" />

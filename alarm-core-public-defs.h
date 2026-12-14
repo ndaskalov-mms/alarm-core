@@ -218,10 +218,13 @@
 #define	GO_RF_SPRVS_OPT_KEY_STR		 "RfSprvsOpt"	  // val: string, RF supervision options see values defined above as LINE_ERR_OPT_XXXX_VAL_STR
 
 // ------------   PGM ------------------
-//
-// // receive topic:	"/alarm/pgms/config",
+// receive topic:	"/alarm/pgms/config",
 // payload:{"pgmValid": true, "pgmName" : "Relay1", "pgmBrd" : 0, "pgmID": 0, "pgmType": "Steady",
 //							"pgmPlsLen": 1000, "pgmInvert" : false }
+// 
+// PGM command topic: "/alarm/outputs/cmnd"
+// payload:{"pgmName":"Relay1", "pgmOut":"on"} // pgmOut: "on", "off", or "pulse"
+// PGM config keys are used in the full alarm config JSON below.
 //
 // keys allowed in pgm JSON config
 

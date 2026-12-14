@@ -161,25 +161,31 @@
   },
   "pgms": [
     {
+      "pgmValid": true,
       "pgmName": "External Siren",
       "pgmBrd": 0,
       "pgmID": 0,
-      "pgmPulseLen": 5,
-      "pgmValid": true
+      "pgmPlsLen": 5,
+      "pgmInvert": false,
+      "pgmOut": "off"
     },
     {
+      "pgmValid": true,
       "pgmName": "Garage Door",
       "pgmBrd": 0,
       "pgmID": 1,
-      "pgmPulseLen": 3,
-      "pgmValid": true
+      "pgmPlsLen": 3,
+      "pgmInvert": false,
+      "pgmOut": "off"
     },
     {
+      "pgmValid": true,
       "pgmName": "Entrance Light",
       "pgmBrd": 0,
       "pgmID": 2,
-      "pgmPulseLen": 0,
-      "pgmValid": true
+      "pgmPlsLen": 0,
+      "pgmInvert": false,
+      "pgmOut": "off"
     }
   ],
   "keyswitches": [
