@@ -215,19 +215,19 @@ enum entryDelay_t {
 // my_alarm zones structure to hold all my_alarm zones related info
 // 
 struct ALARM_ZONE {
-	bool	valid;					// 
+	bool	valid;					// valid
 	char	zoneName[NAME_LEN];		// user friendly name
-	byte	boardID;
-	byte	zoneID;
+	byte	boardID;				// board zone is connected to
+	byte	zoneID;					// internal database zone index
 	uint16_t zoneType;				// zone type - enable, entry delay, follow, instant, stay, etc see ZONE_DEFS_t
 	byte	zonePartition;			// assigned to partition X
-	byte	zoneAlarmType;			// zone my_alarm type - steady, pulsed, etc
+	byte	zoneAlarmType;			// zone alarm type - steady, pulsed, etc
 	bool	zoneShdwnEn;
-	bool	zoneBypassEn;
-	bool	zoneStayZone;
-	bool	zoneForceEn;
-	bool	zoneIntelizone;
-	bool	delayTrm;
+	bool	zoneBypassEn;			// zone shutdown enable - TODO
+	bool	zoneStayZone;			// stay zone
+	bool	zoneForceEn;			// enable zone to be force bypassed
+	bool	zoneIntelizone;			// intelyzone - TODO
+	bool	delayTrm;				// delay in seconds before the alarm  generated from this zone tobo activated
 	bool	zoneTamperFpanel;		// on tamper follow panel settings
 	byte	zoneTamperOpts;			// zone tamper options - when/how to generate my_alarm when tamper
 	bool	zoneAmaskFpanel;		// on antimask follow panel settings
@@ -256,7 +256,7 @@ struct ALARM_PGM {
 	byte		cValue;             // current value
 	byte		tValue;             // target  value
 	byte		sValue;            	// slave   value (this the value returned from Slave as part of POLL_ZONES)
-	uint16_t	pulseLen;			// TODO
+	uint16_t	pulseLen;			// time in mS for pulse
 	char		pgmName[NAME_LEN];	// user friendly name
 	byte		pgmOut;				// PGM_CMDS_t value: PGM_OFF, PGM_ON, or PGM_PULSE
 };
@@ -274,13 +274,13 @@ struct ALARM_KEYSW {
 //
 struct ALARM_GLOBAL_OPTS_t {		// TODO - add SW version
 	byte maxSlaveBrds;				// how many slaves are installed. Run-time this value is copied to maxSlaves
-	bool restrOnSprvsLoss;
-	bool restrOnTamper;             // default ON
-	bool restrOnACfail;
-	bool restrOnBatFail;            // default ON
-	bool restrOnBellFail;
-	bool restrOnBrdFail;
-	bool restrOnAntimask;
+	bool restrOnSprvsLoss;			// restrict on Supervisor loss
+	bool restrOnTamper;             // restrict on tamper - default ON
+	bool restrOnACfail;				// restrict on AC fail
+	bool restrOnBatFail;            // restrict on BATT fail - default ON
+	bool restrOnBellFail;			// restrict on Siren fail
+	bool restrOnBrdFail;			// restrict on board fail
+	bool restrOnAntimask;			// restrict on Anti mask active
 	bool troubleLatch;				// if trouble, latch it or not
 	bool tamperBpsOpt;				// true - if zone is bypassed ignore tamper; false - follow global or local tamper settings
 	byte tamperOpts;				// global tamper optons, same as local - see #define ZONE_TAMPER_OPT_XXXXXX
@@ -288,11 +288,11 @@ struct ALARM_GLOBAL_OPTS_t {		// TODO - add SW version
 	byte rfSprvsOpt;				// wireless sensors supervision see RF_SUPERVISION_XXXX
 //	unsigned long entryDelay1Start;	//to store the time when entry delay 1 zone opens
 //	unsigned long entryDelay2Start; //to store the time when entry delay 2 zone opens
-	bool SprvsLoss;
-	bool ACfail;
-	bool BatFail;
-	bool BellFail;
-	bool BrdFail;
+	bool SprvsLoss;					// mark Supervisor loss
+	bool ACfail;					// mark AC fail
+	bool BatFail;					// mark Bat fail
+	bool BellFail;					// mark Siren (Bell) fail
+	bool BrdFail;					// mark board fail
 };
 //
 // my_alarm partition 

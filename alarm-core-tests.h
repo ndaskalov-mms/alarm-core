@@ -163,6 +163,14 @@ static void executeJsonMqttTestBlock(
     printf("------------------------------------------------------------\n");
 }
 
+static void runAlarmFor(Alarm& alarm, unsigned long durationMs) {
+    const unsigned long start = millis();
+
+    while (millis() - start < durationMs) {
+        alarm.alarm_loop();
+    }
+}
+
 void runJsonMQTTTests(Alarm& alarm, const char* fileName, const char* outFileName) {
     printf("\n=================== STARTING JSON MQTT TESTS ===================\n");
 
@@ -189,6 +197,7 @@ void runJsonMQTTTests(Alarm& alarm, const char* fileName, const char* outFileNam
                 blockIndex++;
                 executeJsonMqttTestBlock(alarm, currentBlock, blockIndex, totalTests, passCount, parseFailCount, outStream);
                 currentBlock.clear();
+                runAlarmFor(alarm, 3000);
             }
             continue;
         }
@@ -199,6 +208,7 @@ void runJsonMQTTTests(Alarm& alarm, const char* fileName, const char* outFileNam
     if (!isWhitespaceOnly(currentBlock)) {
         blockIndex++;
         executeJsonMqttTestBlock(alarm, currentBlock, blockIndex, totalTests, passCount, parseFailCount, outStream);
+        runAlarmFor(alarm, 3000);
     }
 
     alarmFileClose(testsFile);

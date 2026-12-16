@@ -78,7 +78,9 @@ static printKeyValProcessor pgmPrintProcessors[] = {
     { &pgmKeyValProcessors[0], &peekString, 16,                            PRTCLASS_GENERAL },
     { &pgmKeyValProcessors[1], &peekByte,   strlen(PGM_BRD_ID_KEY_STR),   PRTCLASS_GENERAL },
     { &pgmKeyValProcessors[2], &peekByte,   strlen(PGM_ID_KEY_STR),       PRTCLASS_GENERAL },
-    { &pgmKeyValProcessors[3], &peekByte,   strlen(PGM_PULSE_LEN_KEY_STR),PRTCLASS_GENERAL },
+    { &pgmKeyValProcessors[3], &peekUint16, strlen(PGM_PULSE_LEN_KEY_STR),PRTCLASS_GENERAL },
     { &pgmKeyValProcessors[4], &peekByte,   strlen(PGM_VALID_KEY_STR),    PRTCLASS_GENERAL },
+    { &pgmKeyValProcessors[5], &peekBool,   strlen(PGM_INVERT_KEY_STR),   PRTCLASS_GENERAL },
+    { &pgmKeyValProcessors[6], &peekPgmOut, strlen(PGM_OUT_KEY_STR),      PRTCLASS_GENERAL },
 };
 #define PGM_PRINT_KEYS_CNT (sizeof(pgmPrintProcessors)/sizeof(pgmPrintProcessors[0]))

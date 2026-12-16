@@ -53,12 +53,13 @@ public:
     int         getZoneIndex(const char* name) const; 
     int         addZone(const ALARM_ZONE& newZone);
     int         getZoneCount() const;
+    bool        getZoneState(int zoneIndex, byte& state) const;
     bool        isZoneOpen(int zoneIndex) const;
     bool        isZoneBypassed(int zoneIndex) const;
     bool        isZoneInAlarm(int zoneIndex) const;
     const char* getZoneName(int zoneIndex) const;
     void        modifyZn(void* param1, void* param2, void* param3);
-    
+
     // Partition-related methods
     int         getPartitionIndex(const char* name) const;
     int         addPartition(const ALARM_PARTITION_t& newPartition);
@@ -88,7 +89,7 @@ public:
     //const char* getGlobalOptionKeyStr(int idx) const;
         
     // System methods
-    void        updateAlarmState();
+    //void        updateAlarmState();
     void        processTimers();
     bool        disarmPartition(int partitionIndex);
 
@@ -504,6 +505,14 @@ int Alarm::getZoneCount() const {
     return MAX_ALARM_ZONES;
 }
 
+bool Alarm::getZoneState(int zoneIndex, byte& state) const {
+    if (!validateZoneIndex(zoneIndex) || !zonesDB[zoneIndex].valid || !zonesDB[zoneIndex].zoneType ||
+        zonesDB[zoneIndex].zonePartition >= MAX_PARTITION || !partitionDB[zonesDB[zoneIndex].zonePartition].valid)
+        return false;
+    state = zonesRT[zoneIndex].zoneStat;
+    return true;
+}
+
 bool Alarm::isZoneOpen(int zoneIndex) const {
     if (!validateZoneIndex(zoneIndex)) return false;
     return (zonesRT[zoneIndex].zoneStat & ZONE_OPEN) != 0;
@@ -578,6 +587,7 @@ bool Alarm::isRestrictionActive(int restrictionType) const {
     }
 }
 
+/*
 void Alarm::updateAlarmState() {
     // This would implement the main my_alarm loop logic
     // Process all zones, partitions, and timers
@@ -594,6 +604,7 @@ void Alarm::updateAlarmState() {
         partitionRT[i].changed = CHG_NO_CHANGE; // Reset changes once processed
     }
 }
+*/
 
 void Alarm::processTimers() {
     // Process all timer-related tasks

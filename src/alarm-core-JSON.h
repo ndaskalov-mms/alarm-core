@@ -23,7 +23,7 @@ public:
 
     //void printPartitions(int startPt, int endPt) { m_printer.printAlarmPartitions(startPt, endPt); }
     //void printZones(int startZn, int endZn) { m_printer.printAlarmZones(startZn, endZn); }
-    //void printPgms() { m_printer.printAlarmPgms(); }
+    //void printPgms(int startPgm, int endPgm) { m_printer.printAlarmPgms(startPgm, endPgm); }
 
     // Define the JSON processor functions (payload handlers)
     // processControlJsonPld is the main entry point for processing incoming JSON payloads 
@@ -484,6 +484,7 @@ private:
         }
 
         patch_db_item(&m_alarm.pgmsDB[pgmIdx], &tempPgm, pgmKeyValProcessors, PGM_KEYS_CNT);
+        m_printer.printAlarmPgms(pgmIdx, pgmIdx + 1);
         return true;
     }
 

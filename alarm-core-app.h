@@ -212,7 +212,7 @@ int alarm_setup() {
     m_printer.printAlarmOptions();
     m_printer.printAlarmPartitions(0, MAX_PARTITION);
     m_printer.printAlarmZones(0, MAX_ALARM_ZONES);
-    m_printer.printAlarmPgms();
+    m_printer.printAlarmPgms(0, MAX_ALARM_PGM);
 
     char zoneStatusJson[256];
     if (parser.buildZoneStatusJson(0, zoneStatusJson, sizeof(zoneStatusJson))) {

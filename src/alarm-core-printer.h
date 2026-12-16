@@ -32,6 +32,16 @@ public:
         lprintf("\n");
     }
 
+    inline void printAlarmPgms(int startPgm, int endPgm) {
+        lprintf("\nPGM(s)\n");
+        printConfigHeader(pgmPrintProcessors, PGM_PRINT_KEYS_CNT);
+        for (int i = startPgm; i < endPgm; i++) {
+            if (!m_alarm.pgmsDB[i].valid) continue;
+            printConfigData(pgmPrintProcessors, PGM_PRINT_KEYS_CNT, (byte*)&m_alarm.pgmsDB[i], PRTCLASS_ALL);
+        }
+        lprintf("\n");
+    }
+
     inline void printAlarmOptions() {
         lprintf("\nGlobal options\n");
         printConfigHeader(gOptsPrintProcessors, GOPTS_PRINT_KEYS_CNT);
@@ -39,17 +49,7 @@ public:
         lprintf("\n");
     }
 
-    inline void printAlarmPgms() {
-        lprintf("\nPGM(s)\n");
-        printConfigHeader(pgmPrintProcessors, PGM_PRINT_KEYS_CNT);
-        for (int i = 0; i < MAX_ALARM_PGM; i++) {
-            if (!m_alarm.pgmsDB[i].valid) continue;
-            printConfigData(pgmPrintProcessors, PGM_PRINT_KEYS_CNT, (byte*)&m_alarm.pgmsDB[i], PRTCLASS_ALL);
-        }
-        lprintf("\n");
-    }
-
-private:
+    private:
     Alarm& m_alarm;
 
     inline void printConfigData(printKeyValProcessor targetKeys[], int numEntries, byte* targetPtr, int printClass) {

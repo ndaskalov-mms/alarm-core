@@ -66,7 +66,7 @@ inline void GlobalDebugLogger(LogLevel_t level, const char* fmt, ...) {
 #include <cstdio>
 inline void GlobalDebugLogger(LogLevel_t level, const char* fmt, ...) {
 
-        if (level >= g_logLevel) return;
+        if (level > g_logLevel) return;
 
         // Print log level prefix
         const char* levelStr = "UNKNOWN";

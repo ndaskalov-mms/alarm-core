@@ -17,9 +17,9 @@ namespace WinTimers {   // needed because clash of ArduinJSON with windows.h 	//
 	unsigned long millis() {
 		SYSTEMTIME st;
 		GetSystemTime(&st);
-		printf("The system time is: %02d:%02d:%02d\n", st.wHour, st.wMinute, st.wSecond);
+		//printf("The system time is: %02d:%02d:%02d\n", st.wHour, st.wMinute, st.wSecond);
 		unsigned long res = (st.wHour * 60 * 60 * 1000 + st.wMinute * 60 * 1000 + st.wSecond * 1000 + st.wMilliseconds);
-		printf("Time in mS: %lu\n", res);
+		//printf("Time in mS: %lu\n", res);
 		return res;
 	}
 #endif
@@ -244,6 +244,10 @@ bool Alarm::trigerArm(int partID, ARM_METHODS_t action) {
 // ZONE_TAMPER_ON_CMD, ZONE_TAMPER_OFF_CMD, ZONE_BYPASS_CMD
 //
 void Alarm::modifyZn(void* param1, void* param2, void* param3) {
+	if (!param1 || !param2) {
+		ErrWrite(LOG_ERR_WARNING, "modifyZn: Missing zone or action\n");
+		return;
+	}
 	//byte newStat;
 	const int zn = *(int*)param1;								// param1 = index in zonesD
 	const int action = *(int*)param2;							// param2 = command (defined in enum ZONE_CMDS_t)
@@ -252,12 +256,12 @@ void Alarm::modifyZn(void* param1, void* param2, void* param3) {
 	//	ErrWrite(LOG_ERR_WARNING, "modifyZn: WARNING - garbage found after modify zone command %s\n", payldPtr);
 	//lprintf("modifyZn: ZONE action %d\n", action);
 	//
-	if (!zonesDB[zn].zoneType)												// zoneType == 0 means disabled
-		return;
-	if (zn >= MAX_ALARM_ZONES) {
+	if (zn < 0 || zn >= MAX_ALARM_ZONES) {
 		ErrWrite(LOG_ERR_WARNING, "modifyZn: Zone No %d out of range!\n", zn);
 		return;
 	}
+	if (!zonesDB[zn].zoneType)												// zoneType == 0 means disabled
+		return;
 	// handle zone status change commands
 	if (action == ZONE_OPEN_CMD || action == ZONE_CLOSE_CMD || action == ZONE_TAMPER_ON_CMD || action == ZONE_AMASK_ON_CMD || action == ZONE_TAMPER_OFF_CMD || action == ZONE_AMASK_OFF_CMD) {
 		// set result according to action selected 
@@ -352,11 +356,11 @@ void Alarm::modifyPgm(void* param1, void* param2, void* param3) {
 int Alarm::checkArmRestrctions(byte partIdx, int action) {
 	ErrWrite(LOG_ERR_DEBUG, "Checking arm restictions for part %d - ", partIdx);
 	// TODO - add read from ADC for voltages and support for board, bell and RF link 
-	if (alarmGlobalOpts.restrOnSprvsLoss & alarmGlobalOpts.SprvsLoss) {
+	if (alarmGlobalOpts.restrOnSprvsLoss && alarmGlobalOpts.SprvsLoss) {
 		ErrWrite(LOG_ERR_INFO, "ARM blocked due to SUPERVISOR LOSS restiction\n");
 		return false;
 	}
-	if (alarmGlobalOpts.restrOnACfail & alarmGlobalOpts.ACfail) {
+	if (alarmGlobalOpts.restrOnACfail && alarmGlobalOpts.ACfail) {
 		ErrWrite(LOG_ERR_INFO, "ARM blocked due to AC fail restiction\n");
 		return false;
 	}
@@ -611,9 +615,9 @@ int Alarm::processOpenZone(int zn) {
 	if (zonesDB[zn].zoneType & (SPECIAL_ZONES | H24_BUZZER | H24_BURGLAR)) {	
 		alarm |= zonesDB[zn].zoneAlarmType;					// issue my_alarm
 	}
-	// if partition is NOT armed - no my_alarm
+	// if partition is not armed, retain only the 24H and special zone alarm
 	if (partitionRT[prt].armStatus == DISARM) 					
-		return NO_ALARM;										
+		return alarm;										
 	// now process open zone
 	switch (zonesDB[zn].zoneType) {
 	case ZONE_DISABLED:
@@ -657,7 +661,7 @@ void Alarm::alarm_loop() {
 	// 
 	// run my_alarm loop only if there is zones status change or on ALARM_LOOP_INTERVAL
 	// TODO - this shall be controlled by the my_alarm class client
-	//if (!timeoutOps(GET, ALARM_LOOP_TIMER))										// run the loop on spec intervals									
+	//if (!timeoutOps(GET, ALARM_LOOP_TIMER))									// run the loop on spec intervals									
 	//	return;																	// interval did not expired, do something else
 	//else
 	//	timeoutOps(SET, ALARM_LOOP_TIMER);										// restart timer and execute the my_alarm logic
@@ -696,7 +700,7 @@ void Alarm::alarm_loop() {
 			if (zonesRT[zn].zoneStat & ZONE_OPEN) {								// open zone?
 				//lprintf("Open zone %d (%s) on board %d found\n", zn, zonesDB[brd][zn].zoneName, brd);
 				//processOpenH24Zone(zonesDB[brd][zn]);							// call to process H24* zones
-				zonesRT[zn].in_alarm = processOpenZone(zn);						// returns true if my_alarm requested
+				zonesRT[zn].in_alarm = processOpenZone(zn);
 				partitionSTATS[zonesDB[zn].zonePartition].openZonesCnt++;		// update statistics
 			}
 			if (zonesRT[zn].bypassed & ZONE_BYPASSED)	 						// update statistics, only user bypass zones
