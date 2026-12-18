@@ -96,21 +96,6 @@
     <ClInclude Include="alarm_core_arduino\data\ui-schema.template.h">
       <Filter>Resource Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\alarm-core-rf-adapter.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="tests\alarm-core-rf-adapter-test.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="tests\hardware-zone-tests.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="src\alarm-core-hardware-sink.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="src\alarm-core-adapter-zone-state.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Text Include="readme.txt" />

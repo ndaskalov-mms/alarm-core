@@ -4,7 +4,6 @@
 typedef unsigned char byte;
 
 #include "alarm-core-app.h"
-#include "tests/hardware-zone-tests.h"
 
 int setup() {
     alarm_setup();
@@ -20,7 +19,6 @@ void alarm_loop() {
 void runJsonMQTTTests(Alarm& alarm, const char* fileName, const char* outFileName = nullptr);
 
 int main() {
-    runHardwareZoneTests();  // Temporary manual test
     LOG_DEBUG("Starting Alarm...\n");
     setup();
 

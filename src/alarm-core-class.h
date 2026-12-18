@@ -53,7 +53,6 @@ public:
     int         getZoneIndex(const char* name) const; 
     int         addZone(const ALARM_ZONE& newZone);
     int         getZoneCount() const;
-    bool        getZoneState(int zoneIndex, byte& state) const;
     bool        isZoneOpen(int zoneIndex) const;
     bool        isZoneBypassed(int zoneIndex) const;
     bool        isZoneInAlarm(int zoneIndex) const;
@@ -503,14 +502,6 @@ int Alarm::getPgmIndex(const char* name) const {
 
 int Alarm::getZoneCount() const {
     return MAX_ALARM_ZONES;
-}
-
-bool Alarm::getZoneState(int zoneIndex, byte& state) const {
-    if (!validateZoneIndex(zoneIndex) || !zonesDB[zoneIndex].valid || !zonesDB[zoneIndex].zoneType ||
-        zonesDB[zoneIndex].zonePartition >= MAX_PARTITION || !partitionDB[zonesDB[zoneIndex].zonePartition].valid)
-        return false;
-    state = zonesRT[zoneIndex].zoneStat;
-    return true;
 }
 
 bool Alarm::isZoneOpen(int zoneIndex) const {

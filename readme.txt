@@ -156,29 +156,7 @@ State is stored in internal DB structs:
 
 ### Sensor zone updates
 
-Adapters track sensor availability and translate their observations into a single exclusive zone state using the existing `modifyZn` commands. Before the first defined sensor report, and when communication is known to be lost, an adapter must send `ZONE_AMASK_ON_CMD`; reconnecting alone does not establish a sensor state. A fresh defined sensor observation supplies the next state. Separately reported physical anti-mask must not be cleared merely because communication recovers.
-
-Known limitation: the existing core does not clear a prior zone trouble or alarm on every transition between non-closed states. For example, anti-mask trouble can remain after an open report. The intended clearing and latching behavior needs to be agreed before changing alarm logic.
-
-Apply adapter updates in the alarm loop's owning context; queue transport callbacks if they run concurrently. Initialize every mapped sensor zone before processing arming commands and notify its adapter when the data path fails. Event-only devices can miss transmissions without this being detectable; a retained or delayed MQTT payload must not be treated as fresh unless the application can establish its validity.
-
-`src/alarm-core-hardware-sink.h` supplies callbacks connecting the RF adapter and Zigbee contact updates to `Alarm`. Call `initializeZone` after the zone and partition are configured, `markZoneStale` on known loss, and use `getZoneStatus` for adapter diagnostics. `observeTamper`, `observeAntiMask`, and `observeZone` accept explicit observations. A fault-clear report without a fresh contact report leaves the effective state anti-mask until a fresh contact arrives. If independently reported physical anti-mask and tamper are both active, the adapter currently selects anti-mask as the exclusive state. `CommandDispatched` indicates that the legacy void `modifyZn` was called, not an acknowledgement; `Alarm::getZoneState` can read the core's effective state.
-
-For RF, `src/alarm-core-rf-adapter.h` maps configured exact `Data` strings to contact events or a retriggerable PIR
-hold timer. The caller supplies `AlarmRfAdapter::SensorConfig` entries, owns the slot storage and code strings,
-must call `tick` regularly with a monotonic modulo-32-bit millisecond clock, and must check adapter results
-and the sink's `failed()` status. The existing Windows `WinTimers::millis()` resets at midnight and is not
-suitable for this timer.
-
-`src/alarm-core-zigbee-adapter.h` parses `ZbReceived` contact and battery fields as partial updates.
-Configure each bridge's short address, endpoint, alarm zone and contact polarity explicitly;
-a contact callback is required. Short addresses may change, and IEEE-to-short-address discovery and tamper
-decoding are not implemented. Battery callbacks are optional diagnostics and do not restore availability.
-
-Hardware adapters and MQTT topic/configuration integration are not automatically enabled by this interface.
-The application must configure device mappings, extract RF `Data`, route bridge messages, handle errors, and
-service any PIR timers. Do not use the interface as a substitute for testing the actual sensors 
-and communication path.
+Zone commands are applied through `modifyZn`. The core does not clear a prior zone trouble or alarm on every transition between non-closed states; for example, anti-mask trouble can remain after an open report. The intended clearing and latching behavior needs to be agreed before changing alarm logic.
 
 ---
 
