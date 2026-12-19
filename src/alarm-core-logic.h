@@ -321,6 +321,57 @@ void Alarm::modifyZn(void* param1, void* param2, void* param3) {
 		return;
 	}
 }
+
+// Apply one wireless sensor observation without changing the other conditions.
+// Bypass commands continue to use modifyZn; alarm and trouble evaluation is separate.
+bool Alarm::modifyWlsZn(int zoneIndex, ZONE_CMDS_t action) {
+	if (zoneIndex < 0 || zoneIndex >= MAX_ALARM_ZONES) {
+		ErrWrite(LOG_ERR_WARNING, "modifyWlsZn: Zone No %d out of range!\n", zoneIndex);
+		return false;
+	}
+	if (!zonesDB[zoneIndex].valid || !zonesDB[zoneIndex].zoneType) {
+		ErrWrite(LOG_ERR_WARNING, "modifyWlsZn: Zone No %d is not configured or is disabled\n", zoneIndex);
+		return false;
+	}
+	const int partition = zonesDB[zoneIndex].zonePartition;
+	if (partition >= MAX_PARTITION || !partitionDB[partition].valid) {
+		ErrWrite(LOG_ERR_WARNING, "modifyWlsZn: Zone No %d has an invalid partition\n", zoneIndex);
+		return false;
+	}
+
+	switch (action) {
+	case ZONE_OPEN_CMD:
+		zonesRT[zoneIndex].zoneStat |= ZONE_OPEN;
+		break;
+	case ZONE_CLOSE_CMD:
+		zonesRT[zoneIndex].zoneStat &= ~ZONE_OPEN;
+		clearBypass(zoneIndex, ZONE_FORCED);
+		zonesRT[zoneIndex].openEDSD1zone = false;
+		zonesRT[zoneIndex].openEDSD2zone = false;
+		break;
+	case ZONE_TAMPER_ON_CMD:
+		zonesRT[zoneIndex].zoneStat |= ZONE_TAMPER;
+		break;
+	case ZONE_TAMPER_OFF_CMD:
+		zonesRT[zoneIndex].zoneStat &= ~ZONE_TAMPER;
+		zonesRT[zoneIndex].ignorredTamper = false;
+		break;
+	case ZONE_AMASK_ON_CMD:
+		zonesRT[zoneIndex].zoneStat |= ZONE_AMASK;
+		break;
+	case ZONE_AMASK_OFF_CMD:
+		zonesRT[zoneIndex].zoneStat &= ~ZONE_AMASK;
+		zonesRT[zoneIndex].ignorredAmask = false;
+		break;
+	default:
+		ErrWrite(LOG_ERR_WARNING, "modifyWlsZn: Invalid wireless zone action %d\n", action);
+		return false;
+	}
+
+	zonesRT[zoneIndex].changed |= ZONE_STATE_CHANGED;
+	partitionRT[partition].changed |= CHG_ZONE_CHANGED;
+	return true;
+}
 //
 //
 //

@@ -156,7 +156,9 @@ State is stored in internal DB structs:
 
 ### Sensor zone updates
 
-Zone commands are applied through `modifyZn`. The core does not clear a prior zone trouble or alarm on every transition between non-closed states; for example, anti-mask trouble can remain after an open report. The intended clearing and latching behavior needs to be agreed before changing alarm logic.
+`modifyZn` applies zone commands using the existing exclusive-state behavior. `modifyWlsZn(zoneIndex, action)` records wireless open, close, tamper on/off and anti-mask on/off observations independently; it returns false and logs invalid inputs. Use `modifyZn` for bypass and unbypass commands. No MQTT or hardware input is routed to `modifyWlsZn` automatically.
+
+Wireless alarm processing is not complete: the alarm loop and status JSON do not yet correctly represent all simultaneous conditions, and `modifyWlsZn` does not clear `in_alarm` or `in_trouble` when a condition clears. Do not rely on this method for operational wireless alarm handling until source-specific alarm and trouble processing is implemented and tested. The core also does not clear a prior zone trouble or alarm on every transition between non-closed states; for example, anti-mask trouble can remain after an open report.
 
 ---
 

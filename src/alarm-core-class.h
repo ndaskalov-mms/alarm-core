@@ -58,6 +58,7 @@ public:
     bool        isZoneInAlarm(int zoneIndex) const;
     const char* getZoneName(int zoneIndex) const;
     void        modifyZn(void* param1, void* param2, void* param3);
+    bool        modifyWlsZn(int zoneIndex, ZONE_CMDS_t action);
 
     // Partition-related methods
     int         getPartitionIndex(const char* name) const;
