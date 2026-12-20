@@ -130,6 +130,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="alarm-core.cpp" />
+    <ClCompile Include="test-zbt-adapter.cpp"><ExcludedFromBuild>true</ExcludedFromBuild></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="alarm_core_arduino\alarm_core_arduino.ino" />
@@ -160,6 +161,8 @@
     <ClInclude Include="src\alarm-core-debug.h" />
     <ClInclude Include="src\alarm-core-json-val-parsers.h" />
     <ClInclude Include="src\alarm-core-printer.h" />
+    <ClInclude Include="zbt-adapter.h" />
+    <ClInclude Include="zbt-decode.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="readme.txt" />

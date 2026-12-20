@@ -14,6 +14,10 @@ The project processes JSON through three layers:
 
 The low-level JSON tokenizer/parser is from `esp-json-parser` (`json_parser.h`, `json_parser-code.h`).
 
+### Zigbee adapter test
+
+Run the Windows application with `--test-zbt` to exercise the Zigbee adapter against an isolated `Alarm` instance using synthetic sensor messages. This mode does not start MQTT or load the application configuration. It checks zone status and returns a nonzero exit code if a check fails. The timer test advances the adapter's tick time; the standalone mock test covers a simulated clock wrap separately.
+
 ---
 
 ## Core classes and responsibilities

@@ -18,6 +18,9 @@
     <ClCompile Include="alarm-core.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="test-zbt-adapter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="alarm_core_arduino\alarm_core_arduino.ino">
@@ -95,6 +98,12 @@
     </ClInclude>
     <ClInclude Include="alarm_core_arduino\data\ui-schema.template.h">
       <Filter>Resource Files</Filter>
+    </ClInclude>
+    <ClInclude Include="zbt-decode.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="zbt-adapter.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -19,6 +19,7 @@ char tempJsonBuf[8192];         // used for publishing MQTT messages
 #include "alarm-core-mqtt.h"
 //#include "..\esp-json-parser\include\json_parser-code.h"
 #include "alarm-core-public-defs.h"
+#include "zbt-adapter.h"
 
 inline void debugPrinter(const char* message, size_t length) {
     printf("[DEBUG] %.*s\n", (int)length, message);
@@ -173,6 +174,9 @@ inline bool loadAppConfig() {
     return true;
 }
 
+// One Zigbee sensor extension per zone, indexed by zone database index.
+ZbTsensor zbtSensors[MAX_ALARM_ZONES];
+
 // instance of the Alarm class
 Alarm my_alarm;
 alarmPrinter m_printer(my_alarm);
@@ -190,6 +194,9 @@ bool dispatchMqttTestMessage(const char* topic, const char* payload, size_t leng
 
 int alarm_setup() {
     LOG_DEBUG("Starting Alarm Core setup.\n");
+
+    for (int i = 0; i < MAX_ALARM_ZONES; ++i)
+        zbtInit(&zbtSensors[i]);
 
     if (!loadAppConfig()) {
         printf("Failed to load app config, aborting setup\n");

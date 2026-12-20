@@ -213,10 +213,13 @@ enum entryDelay_t {
 };
 //
 // my_alarm zones structure to hold all my_alarm zones related info
-// 
+//
+struct ZbTsensor;
+
 struct ALARM_ZONE {
 	bool	valid;					// valid
 	char	zoneName[NAME_LEN];		// user friendly name
+	struct ZbTsensor* RFext;		// Non-owning pointer to this zone's sensor extension, if assigned.
 	byte	boardID;				// board zone is connected to
 	byte	zoneID;					// internal database zone index
 	uint16_t zoneType;				// zone type - enable, entry delay, follow, instant, stay, etc see ZONE_DEFS_t
