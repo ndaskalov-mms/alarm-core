@@ -339,6 +339,8 @@ bool Alarm::modifyWlsZn(int zoneIndex, ZONE_CMDS_t action) {
 		return false;
 	}
 
+	zbtSensors[zoneIndex].lastSeen = millis();  // Update the last seen timestamp for the wireless sensor
+
 	switch (action) {
 	case ZONE_OPEN_CMD:
 		zonesRT[zoneIndex].zoneStat |= ZONE_OPEN;

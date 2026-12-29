@@ -36,10 +36,10 @@ int main(void) {
             if (s->occupancy  != ZBT_NONE)   printf(" occ=%u", s->occupancy);
             if (s->iasStatus  != ZBT_NONE16) printf(" ias=0x%04X(tamper=%d,batlow=%d)", s->iasStatus, !!(s->iasStatus & ZBT_IAS_TAMPER), !!(s->iasStatus & ZBT_IAS_BATLOW));
             if (s->batPct     != ZBT_NONE)   printf(" bat=%u%%", s->batPct);
-            if (s->batMv)                    printf(" batmV=%u", s->batMv);
-            if (s->tempC)                    printf(" temp=%d", s->tempC);
-            if (s->lux)                      printf(" lux=%u", s->lux);
-            if (s->linkQ)                    printf(" lqi=%u", s->linkQ);
+            if (s->batMv      != ZBT_NONE16) printf(" batmV=%u", s->batMv);
+            if (s->tempC      != ZBT_NONE_I16) printf(" temp=%d", s->tempC);
+            if (s->lux        != ZBT_NONE32) printf(" lux=%lu", (unsigned long)s->lux);
+            if (s->linkQ      != ZBT_NONE)   printf(" lqi=%u", s->linkQ);
             printf("\n");
         }
     }

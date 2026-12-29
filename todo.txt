@@ -1,0 +1,4 @@
+do we need slot struct. move the members to zone ext struct
+add in zone field to identify the sensor type
+link zbtsensor to zone ext struct via RFext field
+rename zbtsensor to wlsSensor and make it union of the different sensor types

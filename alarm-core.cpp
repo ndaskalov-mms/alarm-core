@@ -82,6 +82,10 @@ static int runZbtAdapterTests() {
     CHECK_ZBT_ZONE(0, ZN_OPEN_VAL, ZN_NO_ERROR_VAL);
     CHECK_ZBT_FEED("4 door closes", ZBT_TEST_MESSAGE("0x4C84", "\"Name\":\"DoorSensor\",\"Contact\":0"));
     CHECK_ZBT_ZONE(0, ZN_CLOSE_VAL, ZN_NO_ERROR_VAL);
+    //if (!adapter.sensor(0) || adapter.sensor(0)->batPct != 99 || adapter.sensor(0)->linkQ != ZBT_NONE) {
+    //    printf("FAIL: battery 99 should be kept after a contact-only message, link quality never reported\n");
+    //    passed = false;
+    //}
     CHECK_ZBT_FEED("5 tamper set", ZBT_TEST_MESSAGE("0x4C84", "\"Name\":\"DoorSensor\",\"0500?00\":\"040000010000\",\"Contact\":0"));
     CHECK_ZBT_ZONE(0, ZN_ERROR_VAL, ZN_TAMPER_VAL);
     CHECK_ZBT_FEED("6 tamper cleared", ZBT_TEST_MESSAGE("0x4C84", "\"Name\":\"DoorSensor\",\"0500?00\":\"000000010000\""));

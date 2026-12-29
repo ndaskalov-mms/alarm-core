@@ -108,5 +108,6 @@
   </ItemGroup>
   <ItemGroup>
     <Text Include="readme.txt" />
+    <Text Include="todo.txt" />
   </ItemGroup>
 </Project>

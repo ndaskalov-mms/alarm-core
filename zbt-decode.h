@@ -48,31 +48,34 @@
 #define ZBT_MAX_TOKENS 128      /* ~16 bytes each; enough for several devices per message */
 #endif
 
-/* "Not in this message" markers for the fields where 0 is a real value */
-#define ZBT_NONE    0xFF        /* contact, occupancy, batPct */
-#define ZBT_NONE16  0xFFFF      /* iasStatus */
+/* "Not in this message" markers for the fields where 0 is a real value; zbtInit() presets them
+ * so a field that was not converted from the message can be told from a real 0 */
+#define ZBT_NONE    0xFF        /* contact, occupancy, batPct, linkQ */
+#define ZBT_NONE16  0xFFFF      /* iasStatus, batMv */
+#define ZBT_NONE32  0xFFFFFFFFUL /* lux */
+#define ZBT_NONE_I16 (-32768)   /* tempC */
 
 /* IAS zone status word bits */
 #define ZBT_IAS_ALARM1  (1u << 0)
 #define ZBT_IAS_TAMPER  (1u << 2)
 #define ZBT_IAS_BATLOW  (1u << 3)
 
-typedef struct ZbTsensor {
-    uint16_t shortAddr;         /* "Device": "0x4C84" -> 0x4C84; 0 = absent. For logs and the
-                                   "unknown devices" list only: matching is by name */
-    char     modelId[32];       /* "ModelId"; "" = absent */
-
-    uint8_t  contact;           /* "Contact": 0/1, ZBT_NONE if absent (raw, before any invert) */
-    uint8_t  occupancy;         /* "Occupancy": 0/1, ZBT_NONE if absent */
-    uint16_t iasStatus;         /* "0500?00" decoded status word, ZBT_NONE16 if absent */
-    uint8_t  batPct;            /* "BatteryPercentage": 0..100, ZBT_NONE if absent */
-
-    /* diagnostics only, 0 if absent, never used for decisions */
-    uint16_t batMv;             /* "BatteryVoltage" in millivolts */
-    uint32_t lux;               /* "Illuminance" */
-    int16_t  tempC;             /* "AqaraTemperature" (chip temperature) */
-    uint8_t  linkQ;             /* "LinkQuality" */
-} ZbTsensor;
+//typedef struct ZbTsensor {
+//    uint16_t shortAddr;         /* "Device": "0x4C84" -> 0x4C84; 0 = absent. For logs and the
+//                                   "unknown devices" list only: matching is by name */
+//    char     modelId[32];       /* "ModelId"; "" = absent */
+//
+//    uint8_t  contact;           /* "Contact": 0/1, ZBT_NONE if absent (raw, before any invert) */
+//    uint8_t  occupancy;         /* "Occupancy": 0/1, ZBT_NONE if absent */
+//    uint16_t iasStatus;         /* "0500?00" decoded status word, ZBT_NONE16 if absent */
+//    uint8_t  batPct;            /* "BatteryPercentage": 0..100, ZBT_NONE if absent */
+//
+//    /* diagnostics only, never used for decisions */
+//    uint16_t batMv;             /* "BatteryVoltage" in millivolts, ZBT_NONE16 if absent */
+//    uint32_t lux;               /* "Illuminance", ZBT_NONE32 if absent */
+//    int16_t  tempC;             /* "AqaraTemperature" (chip temperature), ZBT_NONE_I16 if absent */
+//    uint8_t  linkQ;             /* "LinkQuality" 0..254, ZBT_NONE if absent */
+//} ZbTsensor;
 
 /* One decoded device: the message name (the match key against the zone name; "" = absent, such
  * a message cannot be matched) is kept next to, not inside, the per-zone ZbTsensor. */
@@ -84,8 +87,30 @@ typedef struct ZbtDevice {
 static void zbtInit(ZbTsensor* s)
 {
     memset(s, 0, sizeof *s);
-    s->contact = s->occupancy = s->batPct = ZBT_NONE;
-    s->iasStatus = ZBT_NONE16;
+    s->contact = s->occupancy = s->batPct = s->linkQ = ZBT_NONE;
+    s->shortAddr = s->iasStatus = s->batMv = ZBT_NONE16;
+	s->lastSeen = s->lux = ZBT_NONE32;
+    s->modelId[0] = 0;
+    s->lux = ZBT_NONE32;
+    s->tempC = ZBT_NONE_I16;
+}
+
+/* Copies into dst only the fields that src actually carries (anything not at its sentinel), so a
+ * per-sensor ZbTsensor that was zbtInit()-ed keeps the last known value of fields that a later
+ * message does not report (e.g. battery % after a contact-only message). */
+static void zbtMerge(ZbTsensor* dst, const ZbTsensor* src)
+{
+    if (src->shortAddr != ZBT_NONE16) dst->shortAddr = src->shortAddr;
+    if (src->modelId[0])              memcpy(dst->modelId, src->modelId, sizeof dst->modelId);
+    if (src->contact   != ZBT_NONE)   dst->contact   = src->contact;
+    if (src->occupancy != ZBT_NONE)   dst->occupancy = src->occupancy;
+    if (src->iasStatus != ZBT_NONE16) dst->iasStatus = src->iasStatus;
+    if (src->batPct    != ZBT_NONE)   dst->batPct    = src->batPct;
+    if (src->batMv     != ZBT_NONE16) dst->batMv     = src->batMv;
+    if (src->lux       != ZBT_NONE32) dst->lux       = src->lux;
+    if (src->tempC     != ZBT_NONE_I16) dst->tempC   = src->tempC;
+    if (src->linkQ     != ZBT_NONE)   dst->linkQ     = src->linkQ;
+	dst->lastSeen = src->lastSeen;   /* always copy the last-seen timestamp, even if 0 */
 }
 
 /* ---------- helpers ---------- */
@@ -120,6 +145,29 @@ static long zbtToMilli(const char* v, int n)    /* "3.05" -> 3050 */
     memcpy(b, v, (size_t)n); b[n] = 0;
     d = strtod(b, NULL) * 1000.0;
     return (long)(d < 0 ? d - 0.5 : d + 0.5);
+}
+
+/* Strict variants for the sentinel-backed fields: return 1 and set *out only when the whole
+ * text is a number, otherwise 0 so the handler leaves the field at its ZBT_NONE* sentinel. */
+static int zbtParseLong(const char* v, int n, long* out)
+{
+    char b[24], *end;
+    if (n <= 0 || n >= (int)sizeof b) return 0;
+    memcpy(b, v, (size_t)n); b[n] = 0;
+    *out = strtol(b, &end, 10);
+    return end != b && *end == 0;
+}
+
+static int zbtParseMilli(const char* v, int n, long* out)    /* "3.05" -> 3050 */
+{
+    char b[24], *end;
+    double d;
+    if (n <= 0 || n >= (int)sizeof b) return 0;
+    memcpy(b, v, (size_t)n); b[n] = 0;
+    d = strtod(b, &end) * 1000.0;
+    if (end == b || *end != 0) return 0;
+    *out = (long)(d < 0 ? d - 0.5 : d + 0.5);
+    return 1;
 }
 
 static int zbtHex(char c)
@@ -169,19 +217,39 @@ static void zbtHIas(ZbTsensor* s, const char* v, int n)     /* "010000010000" ->
 }
 
 static void zbtHBatPct(ZbTsensor* s, const char* v, int n)
-{ long x = zbtToLong(v, n, 10); s->batPct = (uint8_t)(x < 0 ? 0 : x > 100 ? 100 : x); }
+{
+    long x;
+    if (!zbtParseLong(v, n, &x)) return;                    /* stays ZBT_NONE */
+    s->batPct = (uint8_t)(x < 0 ? 0 : x > 100 ? 100 : x);
+}
 
 static void zbtHBatV(ZbTsensor* s, const char* v, int n)
-{ long x = zbtToMilli(v, n); s->batMv = (uint16_t)(x < 0 ? 0 : x > 65535 ? 65535 : x); }
+{
+    long x;
+    if (!zbtParseMilli(v, n, &x)) return;                   /* stays ZBT_NONE16 */
+    s->batMv = (uint16_t)(x < 0 ? 0 : x > 65534 ? 65534 : x);
+}
 
 static void zbtHLux(ZbTsensor* s, const char* v, int n)
-{ long x = zbtToLong(v, n, 10); s->lux = (uint32_t)(x < 0 ? 0 : x); }
+{
+    long x;
+    if (!zbtParseLong(v, n, &x)) return;                    /* stays ZBT_NONE32 */
+    s->lux = (uint32_t)(x < 0 ? 0 : x);
+}
 
 static void zbtHTemp(ZbTsensor* s, const char* v, int n)
-{ s->tempC = (int16_t)zbtToLong(v, n, 10); }
+{
+    long x;
+    if (!zbtParseLong(v, n, &x)) return;                    /* stays ZBT_NONE_I16 */
+    s->tempC = (int16_t)(x < -32767 ? -32767 : x > 32767 ? 32767 : x);
+}
 
-static void zbtHLqi(ZbTsensor* s, const char* v, int n)
-{ long x = zbtToLong(v, n, 10); s->linkQ = (uint8_t)(x < 0 ? 0 : x > 255 ? 255 : x); }
+static void zbtHlinkQ(ZbTsensor* s, const char* v, int n)
+{
+    long x;
+    if (!zbtParseLong(v, n, &x)) return;                    /* stays ZBT_NONE */
+    s->linkQ = (uint8_t)(x < 0 ? 0 : x > 254 ? 254 : x);
+}
 
 /* ---------- JSON key -> handler table (keys not listed are ignored) ---------- */
 
@@ -197,7 +265,7 @@ static const ZbtKeyHandler zbtTable[] = {
     { "BatteryVoltage",    zbtHBatV    },
     { "Illuminance",       zbtHLux     },
     { "AqaraTemperature",  zbtHTemp    },
-    { "LinkQuality",       zbtHLqi     },
+    { "LinkQuality",       zbtHlinkQ   },
 };
 #define ZBT_TABLE_N (sizeof zbtTable / sizeof zbtTable[0])
 

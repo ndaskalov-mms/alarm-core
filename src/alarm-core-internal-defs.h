@@ -214,7 +214,29 @@ enum entryDelay_t {
 //
 // my_alarm zones structure to hold all my_alarm zones related info
 //
-struct ZbTsensor;
+//struct ZbTsensor;
+// 
+// One Zigbee sensor extension per zone, indexed by zone database index.
+
+typedef struct ZbTsensor {
+	uint16_t shortAddr;         /* "Device": "0x4C84" -> 0x4C84; 0 = absent. For logs and the
+								   "unknown devices" list only: matching is by name */
+	char     modelId[32];       /* "ModelId"; "" = absent */
+
+	uint8_t  contact;           /* "Contact": 0/1, ZBT_NONE if absent (raw, before any invert) */
+	uint8_t  occupancy;         /* "Occupancy": 0/1, ZBT_NONE if absent */
+	uint16_t iasStatus;         /* "0500?00" decoded status word, ZBT_NONE16 if absent */
+	uint8_t  batPct;            /* "BatteryPercentage": 0..100, ZBT_NONE if absent */
+
+	/* diagnostics only, never used for decisions */
+	uint16_t batMv;             /* "BatteryVoltage" in millivolts, ZBT_NONE16 if absent */
+	uint32_t lux;               /* "Illuminance", ZBT_NONE32 if absent */
+	uint32_t lastSeen;          /* "LastSeen", ZBT_NONE32 if absent */
+	int16_t  tempC;             /* "AqaraTemperature" (chip temperature), ZBT_NONE_I16 if absent */
+	uint8_t  linkQ;             /* "LinkQuality" 0..254, ZBT_NONE if absent */
+} ZbTsensor;
+
+ZbTsensor zbtSensors[MAX_ALARM_ZONES];
 
 struct ALARM_ZONE {
 	bool	valid;					// valid
